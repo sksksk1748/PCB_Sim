@@ -207,6 +207,7 @@ kbd{font-family:var(--font-mono);background:var(--panel-2);border:1px solid var(
           <button id="btnTool">工具：探棒</button>
           <button id="btnCam">視角重設</button>
           <button id="btnTop">俯視</button>
+          <button id="btnFlow" title="在走線上用移動的箭頭顯示電流方向">顯示電流</button>
         </div>
         <p class="hint-line">左鍵放紅棒・右鍵放黑棒・拖曳旋轉・滾輪縮放・右鍵拖曳平移</p>
       </div>
@@ -467,7 +468,7 @@ function makeRuntimeBoard(id){
 const state={
   B:null, faults:[], lifted:new Set(), sw:{}, plugged:true, mode:'OFF', red:null, black:null,
   meterFuse:false, tool:'probe', selProbe:'red', read:null, level:null, taskIdx:0, score:100,
-  hintIdx:0, ohmPenalty:false, done:false, quizAnswered:false, challenge:false, measCount:0,
+  hintIdx:0, ohmPenalty:false, done:false, quizAnswered:false, challenge:false, measCount:0, showFlow:false,
 };
 const hasFault=(st,ref,k)=>st.faults.some(f=>f.ref===ref&&f.k===k);
 
@@ -1078,6 +1079,45 @@ function placeProbeMesh(which){
 }
 
 /* ---------- hover ring ---------- */
+/* ---------- current flow arrows (conventional current, + → −) ---------- */
+const FLOW_MIN=2e-5, FLOW_SPACING=0.42, FLOW_MAX=800;
+const flowGeo=new THREE.ConeGeometry(0.075,0.22,3); flowGeo.rotateZ(-Math.PI/2); flowGeo.scale(1,0.35,1);
+const flowMesh=new THREE.InstancedMesh(flowGeo,new THREE.MeshBasicMaterial({color:0xffd447}),FLOW_MAX);
+flowMesh.count=0; flowMesh.frustumCulled=false; flowMesh.renderOrder=5; scene.add(flowMesh);
+const flowDummy=new THREE.Object3D(); const flowClock=new THREE.Clock();
+let flowPaths=[], segI={}, flowT=0;
+function computeFlows(S){
+  segI={}; flowPaths=[];
+  const broken=new Set(state.faults.filter(f=>f.k==='trace').map(f=>f.seg));
+  for(const s of state.B.segs){
+    if(broken.has(s.id)) continue;
+    const I=(S.V(s.a)-S.V(s.b))/0.003; segI[s.id]=I;
+    if(Math.abs(I)<FLOW_MIN) continue;
+    const pts=I>0?s.pts:[...s.pts].reverse();
+    const lens=[]; let total=0;
+    for(let i=0;i<pts.length-1;i++){ const L=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].z-pts[i].z); lens.push(L); total+=L; }
+    if(total<0.05) continue;
+    const speed=Math.min(2.4,Math.max(0.25,0.35+0.55*Math.log10(Math.abs(I)/FLOW_MIN)));
+    flowPaths.push({pts,lens,total,speed});
+  }
+}
+function updateFlow(dt){
+  if(!state.showFlow){ flowMesh.count=0; return; }
+  flowT+=dt; let n=0;
+  for(const p of flowPaths){
+    const off=(flowT*p.speed)%FLOW_SPACING;
+    for(let d=off; d<p.total&&n<FLOW_MAX; d+=FLOW_SPACING){
+      let acc=d, i=0; while(i<p.lens.length-1&&acc>p.lens[i]){ acc-=p.lens[i]; i++; }
+      const a=p.pts[i], b=p.pts[i+1], t=p.lens[i]>0?acc/p.lens[i]:0;
+      flowDummy.position.set(a.x+(b.x-a.x)*t,TOP+0.03,a.z+(b.z-a.z)*t);
+      flowDummy.rotation.set(0,-Math.atan2(b.z-a.z,b.x-a.x),0); flowDummy.updateMatrix();
+      flowMesh.setMatrixAt(n++,flowDummy.matrix);
+    }
+  }
+  flowMesh.count=n; flowMesh.instanceMatrix.needsUpdate=true;
+}
+function fmtCurrent(I){ const a=Math.abs(I); if(a<FLOW_MIN) return '≈ 0'; return a<1e-3?(a*1e6).toFixed(0)+' µA':(a*1e3).toFixed(a<0.1?1:0)+' mA'; }
+
 const hoverRing=new THREE.Mesh(new THREE.RingGeometry(0.09,0.13,24),new THREE.MeshBasicMaterial({color:0xf1b52e,transparent:true,opacity:0.9,depthTest:false}));
 hoverRing.rotation.x=-Math.PI/2; hoverRing.visible=false; hoverRing.renderOrder=10; scene.add(hoverRing);
 
@@ -1161,6 +1201,7 @@ function click(){ if(!actx) return; const o=actx.createOscillator(), g=actx.crea
 function update(evt){
   const E=buildElems(state,true);
   const S=solve(E,'J1.2');
+  computeFlows(S);
   const cur=ledCurrents(E,S);
   for(const c of state.B.comps) if(c.type==='LED'){ setLed(c.ref,cur[c.ref]||0); }
   // fuse overcurrent
@@ -1217,7 +1258,7 @@ function endLabel(key){
 }
 function describe(u){
   const B=state.B;
-  if(u.kind==='trace'){ return '銅箔走線（點在哪一側就量到哪一側）'; }
+  if(u.kind==='trace'){ return state.showFlow?`銅箔走線 · 電流 ${fmtCurrent(segI[u.seg]||0)}`:'銅箔走線（點在哪一側就量到哪一側）'; }
   if(u.kind==='via') return '貫孔（via）';
   if(u.kind==='dial') return '旋鈕：點選檔位';
   if(u.kind==='battery') return state.plugged?'電源：點一下拔除':'電源：點一下接上';
@@ -1318,8 +1359,10 @@ $('#btnPower').onclick=()=>setPower(!state.plugged);
 $('#btnTool').onclick=()=>{ state.tool=state.tool==='probe'?'iron':'probe'; refreshHud(); toast(state.tool==='iron'?'烙鐵：點零件的腳可以拆焊（再點一次補焊）':'探棒模式'); };
 $('#btnCam').onclick=()=>setCam(CAM_HOME);
 $('#btnTop').onclick=()=>setCam(CAM_TOP);
+$('#btnFlow').onclick=()=>{ state.showFlow=!state.showFlow; refreshHud();
+  if(state.showFlow) toast('黃色箭頭是電流方向（從電源 + 流向 −），跑得越快電流越大。滑鼠移到走線上可看電流值。'); };
 $('#btnLevels').onclick=()=>showLevelSelect();
-$('#btnHelp').onclick=()=>showModal(`<h2>操作說明</h2>${OPS}<h3>檔位</h3><ul><li><b>V⎓</b> 直流電壓（通電量，並聯）</li><li><b>V~</b> 交流電壓（本遊戲的電路都是直流）</li><li><b>Ω</b> 電阻（斷電量）</li><li><b>·)))</b> 通路，低於 40Ω 會嗶（斷電量）</li><li><b>➝|</b> 二極體順向壓降（斷電量）</li><li><b>mA</b> 電流：要把電路斷開、讓電流「穿過」電表，不能跨在電源上</li></ul><h3>工具</h3><ul><li><b>烙鐵</b>：點零件的腳或焊點可拆焊，讓那隻腳離開焊盤；再點一次補焊。</li></ul><div class="modal-btns"><button class="primary" id="mOk">知道了</button></div>`,()=>{ $('#mOk').onclick=closeModal; });
+$('#btnHelp').onclick=()=>showModal(`<h2>操作說明</h2>${OPS}<h3>檔位</h3><ul><li><b>V⎓</b> 直流電壓（通電量，並聯）</li><li><b>V~</b> 交流電壓（本遊戲的電路都是直流）</li><li><b>Ω</b> 電阻（斷電量）</li><li><b>·)))</b> 通路，低於 40Ω 會嗶（斷電量）</li><li><b>➝|</b> 二極體順向壓降（斷電量）</li><li><b>mA</b> 電流：要把電路斷開、讓電流「穿過」電表，不能跨在電源上</li></ul><h3>工具</h3><ul><li><b>烙鐵</b>：點零件的腳或焊點可拆焊，讓那隻腳離開焊盤；再點一次補焊。</li><li><b>顯示電流</b>：走線上的黃色箭頭表示電流方向（傳統電流，從 + 流向 −），跑得越快電流越大。</li></ul><div class="modal-btns"><button class="primary" id="mOk">知道了</button></div>`,()=>{ $('#mOk').onclick=closeModal; });
 $('#btnLesson').onclick=()=>showLesson(false);
 $('#btnHint').onclick=()=>{
   const L=state.level; if(!L||!L.hints||state.hintIdx>=L.hints.length){ toast('沒有更多提示了。'); return; }
@@ -1333,6 +1376,7 @@ function refreshHud(){
   $('#redAt').textContent=state.red?state.red.label:'未放置'; $('#blackAt').textContent=state.black?state.black.label:'未放置';
   const bp=$('#btnPower'); bp.innerHTML=state.plugged?'電源：<span class="power-on">已接上</span>':'電源：<span class="power-off">已拔除</span>';
   $('#btnTool').textContent=state.tool==='iron'?'工具：烙鐵':'工具：探棒'; $('#btnTool').classList.toggle('on',state.tool==='iron');
+  $('#btnFlow').textContent=state.showFlow?'電流：顯示中':'顯示電流'; $('#btnFlow').classList.toggle('on',!!state.showFlow);
   const row=$('#swRow'); row.innerHTML='';
   state.B.comps.filter(c=>c.type==='SW'||c.type==='PB').forEach(c=>{ const b=document.createElement('button');
     b.textContent=c.type==='SW'?`${c.ref}：${state.sw[c.ref]?'ON':'OFF'}`:`${c.ref}：${state.sw[c.ref]?'按住中':'放開'}`; b.classList.toggle('on',!!state.sw[c.ref]);
@@ -1535,6 +1579,7 @@ renderer.setAnimationLoop(()=>{
   controls.update();
   if(dialKnob){ const d=dialTarget-dialKnob.rotation.y; dialKnob.rotation.y+=d*0.25; }
   if((hoverTick++&1)===0) doHover();
+  updateFlow(Math.min(flowClock.getDelta(),0.1));
   renderer.render(scene,camera);
 });
 
