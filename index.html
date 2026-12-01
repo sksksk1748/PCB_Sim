@@ -133,7 +133,9 @@ select{width:100%;font:inherit;color:var(--ink);background:var(--panel-2);border
 #schHead{display:flex;align-items:center;gap:8px;background:var(--panel);color:var(--ink);padding:5px 8px 5px 12px;cursor:move;user-select:none;touch-action:none}
 #schHead b{font-family:var(--font-disp);font-size:14px;letter-spacing:.06em}
 #schHead .sch-hint{flex:1;min-width:0;color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#schHead button{padding:3px 9px;font-size:12px}
+#schHead button{padding:3px 9px;font-size:12px;white-space:nowrap}
+#schHead #schLocate.on{background:var(--amber);color:var(--amber-ink);border-color:var(--amber);font-weight:700}
+#schBody.no-locate .prm{cursor:default}
 #schBody{flex:1;min-height:0;overflow:hidden;position:relative;touch-action:none;cursor:grab}
 #schBody.panning{cursor:grabbing}
 #schBody .zoom-tag{position:absolute;left:8px;bottom:6px;font:600 11px var(--font-disp);color:#5d6b66;background:rgba(251,250,245,.85);padding:1px 6px;border-radius:4px;pointer-events:none}
@@ -189,7 +191,7 @@ kbd{font-family:var(--font-mono);background:var(--panel-2);border:1px solid var(
     <div id="tip" hidden></div>
     <div id="toasts"></div>
     <section id="schPanel" hidden aria-label="電路圖（與 3D 板子對照）">
-      <header id="schHead"><b>電路圖</b><span class="sch-hint">滾輪縮放・拖曳平移・移到符號上對照板子</span><button id="schZoomOut" title="縮小" aria-label="縮小電路圖">−</button><button id="schZoomIn" title="放大" aria-label="放大電路圖">＋</button><button id="schFit" title="整張電路圖放進視窗">適合</button><button id="schBigBtn" title="開成大圖">大圖</button><button id="schClose" aria-label="關閉電路圖">✕</button></header>
+      <header id="schHead"><b>電路圖</b><span class="sch-hint">滾輪縮放・拖曳平移・移到符號上對照板子</span><button id="schLocate" class="on" aria-pressed="true" title="開啟時：電路圖和板子互相標示位置，點零件或探棒標記會飛過去">定位：開</button><button id="schZoomOut" title="縮小" aria-label="縮小電路圖">−</button><button id="schZoomIn" title="放大" aria-label="放大電路圖">＋</button><button id="schFit" title="整張電路圖放進視窗">適合</button><button id="schBigBtn" title="開成大圖">大圖</button><button id="schClose" aria-label="關閉電路圖">✕</button></header>
       <div id="schBody"></div>
       <div class="sch-grip gl" data-e="l"></div><div class="sch-grip gb" data-e="b"></div><div class="sch-grip gbl" data-e="lb"></div><div class="sch-grip gbr" data-e="rb"></div>
     </section>
@@ -1887,8 +1889,8 @@ const tipEl=document.getElementById('tip');
 function doHover(){
   if(!hoverPos){ return; }
   const h=pickAt(hoverPos.x,hoverPos.y);
-  if(!h){ tipEl.hidden=true; hoverRing.visible=false; canvas.style.cursor=''; if(!schPanel.hidden) schMark(schPinned); return; }
-  if(!schPanel.hidden){ const u=h.ud; let net=null; if(u.kind==='trace') net=state.B.segMap[u.seg].net; else if(u.kind==='via'||u.kind==='pour') net=u.net; else if(u.ref&&u.pin) net=state.B.byRef[u.ref].pins[u.pin-1].net; schMark(u.ref||net?{ref:u.kind==='body'||u.kind==='lead'||u.kind==='pad'?u.ref:null,net}:schPinned); }
+  if(!h){ tipEl.hidden=true; hoverRing.visible=false; canvas.style.cursor=''; if(!schPanel.hidden&&locateOn) schMark(schPinned); return; }
+  if(!schPanel.hidden&&locateOn){ const u=h.ud; let net=null; if(u.kind==='trace') net=state.B.segMap[u.seg].net; else if(u.kind==='via'||u.kind==='pour') net=u.net; else if(u.ref&&u.pin) net=state.B.byRef[u.ref].pins[u.pin-1].net; schMark(u.ref||net?{ref:u.kind==='body'||u.kind==='lead'||u.kind==='pad'?u.ref:null,net}:schPinned); }
   const r=stage.getBoundingClientRect();
   let txt=describe(h.ud); if(state.tool==='iron'&&(h.ud.kind==='lead'||h.ud.kind==='pad')) txt='烙鐵：'+txt;
   tipEl.textContent=txt; tipEl.hidden=false; tipEl.style.left=(hoverPos.x-r.left)+'px'; tipEl.style.top=(hoverPos.y-r.top)+'px';
@@ -1969,7 +1971,7 @@ $('#btnTop').onclick=()=>setCam(CAM_TOP);
 $('#btnFlow').onclick=()=>{ state.showFlow=!state.showFlow; refreshHud();
   if(state.showFlow) toast('黃色箭頭是電流方向（從電源 + 流向 −），跑得越快電流越大。滑鼠移到走線上可看電流值。'); };
 $('#btnLevels').onclick=()=>showLevelSelect();
-$('#btnHelp').onclick=()=>showModal(`<h2>操作說明</h2>${OPS}<h3>檔位</h3><ul><li><b>V⎓</b> 直流電壓（通電量，並聯）</li><li><b>V~</b> 交流電壓（本遊戲的電路都是直流）</li><li><b>Ω</b> 電阻（斷電量）</li><li><b>·)))</b> 通路，低於 40Ω 會嗶（斷電量）</li><li><b>➝|</b> 二極體順向壓降（斷電量）</li><li><b>mA</b> 電流：要把電路斷開、讓電流「穿過」電表，不能跨在電源上</li></ul><h3>工具</h3><ul><li><b>烙鐵</b>：點零件的腳或焊點可拆焊，讓那隻腳離開焊盤；再點一次補焊。</li><li><b>顯示電流</b>：走線上的黃色箭頭表示電流方向（傳統電流，從 + 流向 −），跑得越快電流越大。</li><li><b>翻到背面</b>：把板子翻過來，看背面走線與穿孔零件的焊點。</li><li><b>電路圖</b>：左側面板的按鈕，會在 3D 板子旁邊並排打開。游標移到電路圖的零件或線上，板子會標出位置（零件畫框加箭頭、整條線發亮）；點一下零件會飛過去。反過來，在板子上移動游標，電路圖也會標出對應的符號；紅黑探棒的位置也會顯示在電路圖上，點一下標記，鏡頭就會飛到板子上的探棒位置並閃一下。電路圖可以用滾輪或 ＋／− 縮放、拖曳平移、雙擊放大，「適合」回到整張；標題列可以拖曳移動，左邊、下方邊緣和下方兩個角可以拉大縮小面板。</li></ul><div class="modal-btns"><button class="primary" id="mOk">知道了</button></div>`,()=>{ $('#mOk').onclick=closeModal; });
+$('#btnHelp').onclick=()=>showModal(`<h2>操作說明</h2>${OPS}<h3>檔位</h3><ul><li><b>V⎓</b> 直流電壓（通電量，並聯）</li><li><b>V~</b> 交流電壓（本遊戲的電路都是直流）</li><li><b>Ω</b> 電阻（斷電量）</li><li><b>·)))</b> 通路，低於 40Ω 會嗶（斷電量）</li><li><b>➝|</b> 二極體順向壓降（斷電量）</li><li><b>mA</b> 電流：要把電路斷開、讓電流「穿過」電表，不能跨在電源上</li></ul><h3>工具</h3><ul><li><b>烙鐵</b>：點零件的腳或焊點可拆焊，讓那隻腳離開焊盤；再點一次補焊。</li><li><b>顯示電流</b>：走線上的黃色箭頭表示電流方向（傳統電流，從 + 流向 −），跑得越快電流越大。</li><li><b>翻到背面</b>：把板子翻過來，看背面走線與穿孔零件的焊點。</li><li><b>電路圖</b>：左側面板的按鈕，會在 3D 板子旁邊並排打開。游標移到電路圖的零件或線上，板子會標出位置（零件畫框加箭頭、整條線發亮）；點一下零件會飛過去。反過來，在板子上移動游標，電路圖也會標出對應的符號；紅黑探棒的位置也會顯示在電路圖上，點一下標記，鏡頭就會飛到板子上的探棒位置並閃一下。電路圖標題列的「定位：開／關」可以關掉這些對照標示和鏡頭移動。電路圖可以用滾輪或 ＋／− 縮放、拖曳平移、雙擊放大，「適合」回到整張；標題列可以拖曳移動，左邊、下方邊緣和下方兩個角可以拉大縮小面板。</li></ul><div class="modal-btns"><button class="primary" id="mOk">知道了</button></div>`,()=>{ $('#mOk').onclick=closeModal; });
 $('#btnLesson').onclick=()=>showLesson(false);
 $('#btnSch').onclick=()=>openSchPanel(schPanel.hidden);
 $('#btnHint').onclick=()=>{
@@ -2317,9 +2319,10 @@ function wireSchSvg(root){
   if(root._wired) return; root._wired=true;
   const target=e=>{ const pm=e.target.closest('.prm'); if(pm){ const t=probeSpot(pm.dataset.probe); return t&&{...t,probe:pm.dataset.probe}; }
     const sc=e.target.closest('.sc'), sn=e.target.closest('.sn'); return sc?{ref:sc.dataset.ref}:sn?{net:sn.dataset.net}:null; };
-  root.addEventListener('pointermove',e=>{ const t=target(e); const cur=t||schPinned; set3DHighlight(cur&&cur.ref,cur&&cur.net); schMark(cur); });
-  root.addEventListener('pointerleave',()=>{ set3DHighlight(schPinned&&schPinned.ref,schPinned&&schPinned.net); schMark(schPinned); });
+  root.addEventListener('pointermove',e=>{ if(!locateOn) return; const t=target(e); const cur=t||schPinned; set3DHighlight(cur&&cur.ref,cur&&cur.net); schMark(cur); });
+  root.addEventListener('pointerleave',()=>{ if(!locateOn) return; set3DHighlight(schPinned&&schPinned.ref,schPinned&&schPinned.net); schMark(schPinned); });
   root.addEventListener('click',e=>{ const t=target(e);
+    if(!locateOn){ if(t&&t.ref&&!t.probe) inspect(t.ref); return; }
     if(t&&t.probe){ e.stopPropagation(); schPinned={ref:t.ref,net:t.net}; set3DHighlight(t.ref,t.net); schMark(schPinned); focusProbe(t.probe); return; }
     if(!t){ schPinned=null; set3DHighlight(null,null); schMark(null); return; }
     schPinned=t; set3DHighlight(t.ref,t.net); schMark(t);
@@ -2444,6 +2447,16 @@ function enableSchZoom(root){
 $('#schZoomIn').onclick=()=>schBody._schZoom&&schBody._schZoom.zoomIn();
 $('#schZoomOut').onclick=()=>schBody._schZoom&&schBody._schZoom.zoomOut();
 $('#schFit').onclick=()=>schBody._schZoom&&schBody._schZoom.fit();
+let locateOn=true; try{ locateOn=localStorage.getItem('pcbsim.locate')!=='off'; }catch(e){}
+function setLocate(on){
+  locateOn=on; try{ localStorage.setItem('pcbsim.locate',on?'on':'off'); }catch(e){}
+  const b=$('#schLocate'); b.textContent=on?'定位：開':'定位：關'; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on));
+  schBody.classList.toggle('no-locate',!on);
+  if(!on){ schPinned=null; set3DHighlight(null,null); schMark(null); camAnim=null; probeFlash.visible=false; }
+  toast(on?'定位已開啟：電路圖和板子會互相標示位置。':'定位已關閉：只看電路圖，不會標示板子或移動鏡頭。');
+}
+$('#schLocate').onclick=()=>setLocate(!locateOn);
+if(!locateOn){ const b=$('#schLocate'); b.textContent='定位：關'; b.classList.remove('on'); b.setAttribute('aria-pressed','false'); schBody.classList.add('no-locate'); }
 // resize the panel from its left / bottom edges and corners
 for(const g of schPanel.querySelectorAll('.sch-grip')){
   g.addEventListener('pointerdown',e=>{
