@@ -129,6 +129,14 @@ button:disabled{opacity:.45;cursor:not-allowed}
 label{display:block;font-size:13px;color:var(--dim);margin:12px 0 4px}
 select{width:100%;font:inherit;color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:7px;padding:8px}
 .sheet.wide{max-width:1120px}
+#schPanel{position:absolute;top:58px;right:max(16px,env(safe-area-inset-right,0px));width:min(620px,calc(100% - var(--side-w) - 64px));height:44%;min-width:320px;min-height:220px;max-height:calc(100% - 80px);resize:both;overflow:hidden;display:flex;flex-direction:column;background:#fbfaf5;border:2px solid var(--amber);border-radius:10px;z-index:4;box-shadow:0 12px 36px rgba(0,0,0,.45)}
+#schHead{display:flex;align-items:center;gap:8px;background:var(--panel);color:var(--ink);padding:5px 8px 5px 12px;cursor:move;user-select:none;touch-action:none}
+#schHead b{font-family:var(--font-disp);font-size:14px;letter-spacing:.06em}
+#schHead .sch-hint{flex:1;min-width:0;color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#schHead button{padding:3px 9px;font-size:12px}
+#schBody{flex:1;min-height:0;overflow:auto}
+#schBody svg{display:block;width:100%;height:100%}
+#btnSch.on{border-color:var(--amber);background:rgba(241,181,46,.16)}
 .sch-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--line)}
 .sch-wrap svg{display:block;width:100%;min-width:720px;height:auto}
 .result-big{font-family:var(--font-disp);font-size:44px;color:var(--amber);line-height:1}
@@ -145,6 +153,8 @@ kbd{font-family:var(--font-mono);background:var(--panel-2);border:1px solid var(
   .brand{padding:6px 10px}
   .score,#topbar button{padding:5px 8px}
   .lcd-wrap canvas{width:170px}
+  #schPanel{position:static;width:auto!important;height:320px!important;min-width:0;resize:none;flex:0 0 auto;order:-2}
+  #schHead .sch-hint{display:none}
   #topbar{top:8px}
   #toasts{top:52px}
 }
@@ -167,6 +177,10 @@ kbd{font-family:var(--font-mono);background:var(--panel-2);border:1px solid var(
     </div>
     <div id="tip" hidden></div>
     <div id="toasts"></div>
+    <section id="schPanel" hidden aria-label="電路圖（與 3D 板子對照）">
+      <header id="schHead"><b>電路圖</b><span class="sch-hint">移到符號上，板子會標出位置・點一下飛過去</span><button id="schBigBtn" title="放大檢視">放大</button><button id="schClose" aria-label="關閉電路圖">✕</button></header>
+      <div id="schBody"></div>
+    </section>
   </div>
   <div id="dock">
     <aside id="side">
@@ -1100,10 +1114,20 @@ controls.enableDamping=true; controls.dampingFactor=0.12; controls.zoomToCursor=
 controls.mouseButtons={LEFT:THREE.MOUSE.ROTATE, MIDDLE:THREE.MOUSE.DOLLY, RIGHT:THREE.MOUSE.PAN};
 const CAM_HOME={dir:new THREE.Vector3(0,17,13.7).normalize(), tgt:new THREE.Vector3(2.6,0,0.9), span:[22,12]};
 const CAM_TOP={dir:new THREE.Vector3(0,1,0.06).normalize(), tgt:new THREE.Vector3(0,0,0), span:[15,9.6]};
-function setCam(p){
+// the part of the canvas not covered by the side panel, the meter strip or a docked schematic
+function freeRect(){
   const el=id=>document.getElementById(id);
-  const r=stage.getBoundingClientRect(); const h=Math.max(1,r.height); let fw=r.width, fh=h;
-  if(innerWidth>820){ fw=r.width-el('side').getBoundingClientRect().right; fh=el('hud').getBoundingClientRect().top-r.top; }
+  const r=stage.getBoundingClientRect(); const w=Math.max(1,r.width), h=Math.max(1,r.height);
+  if(innerWidth<=820) return {x0:0,x1:w,y0:0,y1:h,w,h};
+  const x0=el('side').getBoundingClientRect().right-r.left, y1=el('hud').getBoundingClientRect().top-r.top;
+  let x1=w; const sp=el('schPanel');
+  if(sp&&!sp.hidden){ const pr=sp.getBoundingClientRect(); const pl=pr.left-r.left; if(pl>x0+220) x1=pl; }
+  return {x0,x1,y0:0,y1,w,h};
+}
+function setCam(p){
+  const f=freeRect(); const h=f.h, fw=f.x1-f.x0, fh=f.y1-f.y0;
+  const sp=document.getElementById('schPanel');
+  if(p===CAM_HOME&&sp&&!sp.hidden&&state.B) p={dir:p.dir,tgt:new THREE.Vector3(0,0,0.3),span:[state.B.w+1,state.B.h+1.5]}; // schematic open: frame the board only
   const t=Math.tan(deg(20));
   const d=Math.min(55,Math.max(9,p.span[0]*h/(2*t*Math.max(200,fw)),p.span[1]*h/(2*t*Math.max(150,fh))));
   camera.position.copy(p.tgt).addScaledVector(p.dir,d); controls.target.copy(p.tgt); controls.update();
@@ -1479,6 +1503,7 @@ function applyFlip(){
   boardGroup.updateMatrixWorld(true);
 }
 function buildBoard(){
+  clear3DHighlightForRebuild();
   if(boardGroup){ scene.remove(boardGroup); boardGroup.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); }
   pickables=pickables.filter(p=>p.userData.persist); compParts={};
   const B=state.B; boardGroup=new THREE.Group(); scene.add(boardGroup);
@@ -1761,7 +1786,7 @@ function update(evt){
   document.getElementById('warn').textContent=rd.warn?'⚠ 電路還在通電！量電阻、通路、二極體前一定要先斷電。這個讀數不可信。':(state.meterFuse&&state.mode==='ADC'?'電流檔保險絲已燒斷':'');
   if(rd.warn&&evt==='probe'&&!state.ohmPenalty){ state.ohmPenalty=true; penalty(10,'帶電量電阻／通路／二極體：讀數會錯，還可能損壞電表。先拔掉電源！'); }
   if(evt==='probe'&&rd.both) state.measCount++;
-  refreshHud();
+  refreshHud(); updateSchProbes();
   checkTasks();
 }
 function setLed(ref,I){
@@ -1850,7 +1875,8 @@ const tipEl=document.getElementById('tip');
 function doHover(){
   if(!hoverPos){ return; }
   const h=pickAt(hoverPos.x,hoverPos.y);
-  if(!h){ tipEl.hidden=true; hoverRing.visible=false; canvas.style.cursor=''; return; }
+  if(!h){ tipEl.hidden=true; hoverRing.visible=false; canvas.style.cursor=''; if(!schPanel.hidden) schMark(schPinned); return; }
+  if(!schPanel.hidden){ const u=h.ud; let net=null; if(u.kind==='trace') net=state.B.segMap[u.seg].net; else if(u.kind==='via'||u.kind==='pour') net=u.net; else if(u.ref&&u.pin) net=state.B.byRef[u.ref].pins[u.pin-1].net; schMark(u.ref||net?{ref:u.kind==='body'||u.kind==='lead'||u.kind==='pad'?u.ref:null,net}:schPinned); }
   const r=stage.getBoundingClientRect();
   let txt=describe(h.ud); if(state.tool==='iron'&&(h.ud.kind==='lead'||h.ud.kind==='pad')) txt='烙鐵：'+txt;
   tipEl.textContent=txt; tipEl.hidden=false; tipEl.style.left=(hoverPos.x-r.left)+'px'; tipEl.style.top=(hoverPos.y-r.top)+'px';
@@ -1863,7 +1889,7 @@ function setPower(on){ state.plugged=on; buildPowerSource(); if(state.B.byRef.J1
 function toggleSwitch(ref){ state.sw[ref]=!state.sw[ref]; const p=compParts[ref]; if(p.knob) p.knob.position.x=state.sw[ref]?0.12:-0.12; if(p.btn) p.btn.position.y=state.sw[ref]?0.25:0.32; click(); update('switch'); }
 function setFlip(v){
   state.flipped=v; state.red=null; state.black=null; placeProbeMesh('red'); placeProbeMesh('black');
-  applyFlip(); buildPowerSource(); click(); update('flip');
+  applyFlip(); buildPowerSource(); click(); update('flip'); hlKey=''; set3DHighlight(schPinned&&schPinned.ref,schPinned&&schPinned.net);
   toast(v?'板子翻到背面了：可以看到背面走線和穿孔零件的焊點。':'翻回正面。');
 }
 function toggleLift(key){
@@ -1931,9 +1957,9 @@ $('#btnTop').onclick=()=>setCam(CAM_TOP);
 $('#btnFlow').onclick=()=>{ state.showFlow=!state.showFlow; refreshHud();
   if(state.showFlow) toast('黃色箭頭是電流方向（從電源 + 流向 −），跑得越快電流越大。滑鼠移到走線上可看電流值。'); };
 $('#btnLevels').onclick=()=>showLevelSelect();
-$('#btnHelp').onclick=()=>showModal(`<h2>操作說明</h2>${OPS}<h3>檔位</h3><ul><li><b>V⎓</b> 直流電壓（通電量，並聯）</li><li><b>V~</b> 交流電壓（本遊戲的電路都是直流）</li><li><b>Ω</b> 電阻（斷電量）</li><li><b>·)))</b> 通路，低於 40Ω 會嗶（斷電量）</li><li><b>➝|</b> 二極體順向壓降（斷電量）</li><li><b>mA</b> 電流：要把電路斷開、讓電流「穿過」電表，不能跨在電源上</li></ul><h3>工具</h3><ul><li><b>烙鐵</b>：點零件的腳或焊點可拆焊，讓那隻腳離開焊盤；再點一次補焊。</li><li><b>顯示電流</b>：走線上的黃色箭頭表示電流方向（傳統電流，從 + 流向 −），跑得越快電流越大。</li><li><b>翻到背面</b>：把板子翻過來，看背面走線與穿孔零件的焊點。</li><li><b>電路圖</b>：左側面板的按鈕，隨時可以打開。</li></ul><div class="modal-btns"><button class="primary" id="mOk">知道了</button></div>`,()=>{ $('#mOk').onclick=closeModal; });
+$('#btnHelp').onclick=()=>showModal(`<h2>操作說明</h2>${OPS}<h3>檔位</h3><ul><li><b>V⎓</b> 直流電壓（通電量，並聯）</li><li><b>V~</b> 交流電壓（本遊戲的電路都是直流）</li><li><b>Ω</b> 電阻（斷電量）</li><li><b>·)))</b> 通路，低於 40Ω 會嗶（斷電量）</li><li><b>➝|</b> 二極體順向壓降（斷電量）</li><li><b>mA</b> 電流：要把電路斷開、讓電流「穿過」電表，不能跨在電源上</li></ul><h3>工具</h3><ul><li><b>烙鐵</b>：點零件的腳或焊點可拆焊，讓那隻腳離開焊盤；再點一次補焊。</li><li><b>顯示電流</b>：走線上的黃色箭頭表示電流方向（傳統電流，從 + 流向 −），跑得越快電流越大。</li><li><b>翻到背面</b>：把板子翻過來，看背面走線與穿孔零件的焊點。</li><li><b>電路圖</b>：左側面板的按鈕，會在 3D 板子旁邊並排打開。游標移到電路圖的零件或線上，板子會標出位置（零件畫框加箭頭、整條線發亮）；點一下零件會飛過去。反過來，在板子上移動游標，電路圖也會標出對應的符號；紅黑探棒的位置也會顯示在電路圖上。標題列可以拖曳，右下角可以調整大小。</li></ul><div class="modal-btns"><button class="primary" id="mOk">知道了</button></div>`,()=>{ $('#mOk').onclick=closeModal; });
 $('#btnLesson').onclick=()=>showLesson(false);
-$('#btnSch').onclick=()=>showSchematic();
+$('#btnSch').onclick=()=>openSchPanel(schPanel.hidden);
 $('#btnHint').onclick=()=>{
   const L=state.level; if(!L||!L.hints||state.hintIdx>=L.hints.length){ toast('沒有更多提示了。'); return; }
   state.hintIdx++; penalty(5); renderHints();
@@ -2012,7 +2038,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('#modal').hidde
 const lvLabel=L=>L.challenge?'綜合挑戰':'第 '+L.n+' 關';
 function showLesson(start){
   const L=state.level;
-  showModal(`<div class="eyebrow">${lvLabel(L)} · 教學</div><h2>${L.title}：${L.sub}</h2>${L.lesson}<div class="modal-btns">${state.B.def.sch?'<button id="mSch">看電路圖</button>':''}<button class="primary" id="mGo">${start?'開始':'回到工作台'}</button></div>`,()=>{ $('#mGo').onclick=closeModal; const s=$('#mSch'); if(s) s.onclick=()=>showSchematic(); });
+  showModal(`<div class="eyebrow">${lvLabel(L)} · 教學</div><h2>${L.title}：${L.sub}</h2>${L.lesson}<div class="modal-btns">${state.B.def.sch?'<button id="mSch">看電路圖</button>':''}<button class="primary" id="mGo">${start?'開始':'回到工作台'}</button></div>`,()=>{ $('#mGo').onclick=closeModal; const s=$('#mSch'); if(s) s.onclick=()=>{ closeModal(); openSchPanel(true); }; });
 }
 function showDiag(){
   const t=curTask(); if(!t||!t.diag){ toast('先完成前面的任務。'); return; }
@@ -2103,7 +2129,7 @@ function startLevel(n){
   resetState(L.board); state.faults=L.faults.map(f=>({...f}));
   buildBoard(); placeProbeMesh('red'); placeProbeMesh('black');
   applyLevelUI(`No. ${state.B.def.code}-${String(n).padStart(4,'0')}`);
-  update('load'); setCam(CAM_HOME); showLesson(true);
+  update('load'); setCam(CAM_HOME); refreshSchPanel(); showLesson(true);
 }
 function startChallenge(){
   const ids=Object.keys(CHALLENGE.pools);
@@ -2123,7 +2149,7 @@ function startChallenge(){
   resetState(boardId); state.faults=[fault];
   buildBoard(); placeProbeMesh('red'); placeProbeMesh('black');
   applyLevelUI(`No. ${B.def.code}-R${Math.floor(Math.random()*9000+1000)}`);
-  update('load'); setCam(CAM_HOME); showLesson(true);
+  update('load'); setCam(CAM_HOME); refreshSchPanel(); showLesson(true);
 }
 function symptomsFor(boardId,faults){
   const B=makeRuntimeBoard(boardId); const out=[];
@@ -2176,32 +2202,37 @@ function schSymbol(c){
   }
   return null;
 }
+let schPinPos={}, schNetPins={};
 function schematicSVG(B){
   const S=B.def.sch; if(!S) return '';
   const pourNet=B.def.pour?B.def.pour.net:null;
   const nm=n=>S.names[n]||n;
   let body='', labels='';
-  const pinPos={}; // key -> {P,Q,dir}
+  const pinPos={};
   const rot=(x,y,a)=>{ const r=deg(a), c=Math.cos(r), s=Math.sin(r); return [Math.round(x*c-y*s), Math.round(x*s+y*c)]; };
+  const HIT={ U:[100,70], U317:[100,70], SOT223:[100,70], SOIC8:[100,90], DIP4:[100,70], RELAY:[120,90], Q:[60,70], SOT23:[60,70], POT:[64,50], TP:[24,24] };
   for(const c of B.comps){
     const at=S.at[c.ref]; if(!at) continue;
     const [x,y,a]=at;
     if(kindOf(c)==='CONN'||c.type==='JMP'){
       const n=c.pins.length, side=a===180?-1:1, names=c.type==='JMP'?['JD-VCC','VCC','GND']:(c.pinNames||[]);
-      body+=`<rect x="${x-12}" y="${y-n*10-4}" width="24" height="${n*20+8}" class="cn"/>`;
+      let g=`<rect class="hit" x="${x-40}" y="${y-n*10-26}" width="80" height="${n*20+34}"/><rect x="${x-12}" y="${y-n*10-4}" width="24" height="${n*20+8}" class="cn"/>`;
       c.pins.forEach((p,i)=>{ const py=y+(i-(n-1)/2)*20, px=x+side*24;
-        body+=`<path d="M${x+side*12} ${py}H${px}"/><text x="${x-side*16}" y="${py+4}" class="pn" text-anchor="${side>0?'end':'start'}">${names[i]||i+1}</text>`;
+        g+=`<path d="M${x+side*12} ${py}H${px}"/><text x="${x-side*16}" y="${py+4}" class="pn" text-anchor="${side>0?'end':'start'}">${names[i]||i+1}</text>`;
         pinPos[p.key]={P:[px,py],dir:[side,0]}; });
-      if(c.type==='JMP') body+=`<path d="M${x+side*30} ${y-20}h${side*8}v20h${-side*8}" class="jm"/>`;
-      body+=`<text x="${x}" y="${y-n*10-12}" class="rf" text-anchor="middle">${c.ref}</text>`;
+      if(c.type==='JMP') g+=`<path d="M${x+side*30} ${y-20}h${side*8}v20h${-side*8}" class="jm"/>`;
+      g+=`<text x="${x}" y="${y-n*10-12}" class="rf" text-anchor="middle">${c.ref}</text>`;
+      body+=`<g class="sc" data-ref="${c.ref}">${g}</g>`;
       continue;
     }
     const sym=schSymbol(c); if(!sym) continue;
-    body+=`<g transform="translate(${x} ${y}) rotate(${a})">${sym.d}</g>`;
     const vert=a%180!==0;
+    const [hw,hh]=HIT[c.type]||[64,30]; const bw=vert?hh:hw, bh=vert?hw:hh;
+    let g=`<rect class="hit" x="${x-bw/2}" y="${y-bh/2}" width="${bw}" height="${bh}"/><g transform="translate(${x} ${y}) rotate(${a})">${sym.d}</g>`;
     const tx=vert?x+14:x, ty=vert?y-4:y-(c.type==='POT'?34:c.type==='U'||c.type==='U317'||c.type==='SOT223'?30:c.type==='SOIC8'?44:c.type==='DIP4'||c.type==='RELAY'?48:18);
     const val=c.type==='TP'?c.val:valText(c).replace(/（.*）/,'');
-    body+=`<text x="${tx}" y="${ty}" class="rf" text-anchor="${vert?'start':'middle'}">${c.ref}</text><text x="${tx}" y="${ty+13}" class="vl" text-anchor="${vert?'start':'middle'}">${val}</text>`;
+    g+=`<text x="${tx}" y="${ty}" class="rf" text-anchor="${vert?'start':'middle'}">${c.ref}</text><text x="${tx}" y="${ty+13}" class="vl" text-anchor="${vert?'start':'middle'}">${val}</text>`;
+    body+=`<g class="sc" data-ref="${c.ref}">${g}</g>`;
     c.pins.forEach((p,i)=>{ const o=sym.pins[i]; if(!o) return; const [ox,oy]=rot(o[0],o[1],a);
       const dir=Math.abs(ox)>=Math.abs(oy)?[Math.sign(ox)||1,0]:[0,Math.sign(oy)||1];
       pinPos[p.key]={P:[x+ox,y+oy],dir}; });
@@ -2209,30 +2240,153 @@ function schematicSVG(B){
   const groups={};
   for(const c of B.comps) for(const p of c.pins){ if(!p.net||!pinPos[p.key]) continue; if(c.type==='SOT223'&&p.i===4) continue; (groups[p.net]=groups[p.net]||[]).push(p.key); }
   for(const [net,keys] of Object.entries(groups)){
+    let g='';
     const isG=net===pourNet||net==='GND', isP=S.power.includes(net);
-    const ends=keys.map(k=>{ const {P,dir}=pinPos[k]; const Q=[P[0]+dir[0]*12,P[1]+dir[1]*12]; labels+=`<path d="M${P[0]} ${P[1]}L${Q[0]} ${Q[1]}"/>`; return {Q,dir}; });
-    if(isG){ ends.forEach(({Q})=>{ labels+=`<path d="M${Q[0]} ${Q[1]}V${Q[1]+8}M${Q[0]-9} ${Q[1]+8}H${Q[0]+9}M${Q[0]-6} ${Q[1]+12}H${Q[0]+6}M${Q[0]-3} ${Q[1]+16}H${Q[0]+3}"/>`; }); continue; }
-    if(isP){ ends.forEach(({Q,dir})=>{ if(dir[0]!==0){ labels+=`<path d="M${Q[0]} ${Q[1]}h${dir[0]*6}M${Q[0]+dir[0]*6} ${Q[1]-6}v12" class="pw"/><text x="${Q[0]+dir[0]*10}" y="${Q[1]+4}" class="pt" text-anchor="${dir[0]>0?'start':'end'}">${nm(net)}</text>`; return; } labels+=`<path d="M${Q[0]} ${Q[1]}V${Q[1]-8}M${Q[0]-9} ${Q[1]-8}H${Q[0]+9}" class="pw"/><text x="${Q[0]}" y="${Q[1]-12}" class="pt" text-anchor="middle">${nm(net)}</text>`; }); continue; }
-    const route=ends.length===2&&Math.abs(ends[0].Q[0]-ends[1].Q[0])+Math.abs(ends[0].Q[1]-ends[1].Q[1])<170?(()=>{
-      const [a,b]=ends; const fwd=(e,m)=>(m[0]-e.Q[0])*e.dir[0]+(m[1]-e.Q[1])*e.dir[1]>=0;
-      for(const mid of [[b.Q[0],a.Q[1]],[a.Q[0],b.Q[1]]]) if(fwd(a,mid)&&fwd(b,mid)) return mid; return null; })():null;
-    if(route){ const [a,b]=ends; const mid=route;
-      labels+=`<path d="M${a.Q[0]} ${a.Q[1]}L${mid[0]} ${mid[1]}L${b.Q[0]} ${b.Q[1]}"/>`; continue; }
-    ends.forEach(({Q,dir})=>{ const w=nm(net).length*7+10; const lx=dir[0]<0?Q[0]-w:dir[0]>0?Q[0]:Q[0]-w/2, ly=dir[1]<0?Q[1]-16:dir[1]>0?Q[1]:Q[1]-8;
-      labels+=`<rect x="${lx}" y="${ly}" width="${w}" height="16" rx="3" class="nl"/><text x="${lx+w/2}" y="${ly+12}" class="nt" text-anchor="middle">${nm(net)}</text>`; });
+    const ends=keys.map(k=>{ const {P,dir}=pinPos[k]; const Q=[P[0]+dir[0]*12,P[1]+dir[1]*12]; g+=`<path d="M${P[0]} ${P[1]}L${Q[0]} ${Q[1]}"/>`; return {Q,dir}; });
+    if(isG) ends.forEach(({Q})=>{ g+=`<path d="M${Q[0]} ${Q[1]}V${Q[1]+8}M${Q[0]-9} ${Q[1]+8}H${Q[0]+9}M${Q[0]-6} ${Q[1]+12}H${Q[0]+6}M${Q[0]-3} ${Q[1]+16}H${Q[0]+3}"/>`; });
+    else if(isP) ends.forEach(({Q,dir})=>{ if(dir[0]!==0){ g+=`<path d="M${Q[0]} ${Q[1]}h${dir[0]*6}M${Q[0]+dir[0]*6} ${Q[1]-6}v12" class="pw"/><text x="${Q[0]+dir[0]*10}" y="${Q[1]+4}" class="pt" text-anchor="${dir[0]>0?'start':'end'}">${nm(net)}</text>`; return; } g+=`<path d="M${Q[0]} ${Q[1]}V${Q[1]-8}M${Q[0]-9} ${Q[1]-8}H${Q[0]+9}" class="pw"/><text x="${Q[0]}" y="${Q[1]-12}" class="pt" text-anchor="middle">${nm(net)}</text>`; });
+    else {
+      const route=ends.length===2&&Math.abs(ends[0].Q[0]-ends[1].Q[0])+Math.abs(ends[0].Q[1]-ends[1].Q[1])<170?(()=>{
+        const [a,b]=ends; const fwd=(e,m)=>(m[0]-e.Q[0])*e.dir[0]+(m[1]-e.Q[1])*e.dir[1]>=0;
+        for(const mid of [[b.Q[0],a.Q[1]],[a.Q[0],b.Q[1]]]) if(fwd(a,mid)&&fwd(b,mid)) return mid; return null; })():null;
+      if(route){ const [a,b]=ends; g+=`<path d="M${a.Q[0]} ${a.Q[1]}L${route[0]} ${route[1]}L${b.Q[0]} ${b.Q[1]}"/>`; }
+      else ends.forEach(({Q,dir})=>{ const w=nm(net).length*7+10; const lx=dir[0]<0?Q[0]-w:dir[0]>0?Q[0]:Q[0]-w/2, ly=dir[1]<0?Q[1]-16:dir[1]>0?Q[1]:Q[1]-8;
+        g+=`<rect x="${lx}" y="${ly}" width="${w}" height="16" rx="3" class="nl"/><text x="${lx+w/2}" y="${ly+12}" class="nt" text-anchor="middle">${nm(net)}</text>`; });
+    }
+    // a fat invisible copy of every line so the net is easy to point at
+    const fat=g.replace(/<path d="([^"]+)"[^>]*\/>/g,'<path class="hw" d="$1"/>').replace(/<text[^>]*>[^<]*<\/text>/g,'').replace(/<rect([^>]*)class="nl"\/>/g,'<rect$1class="hw"/>');
+    labels+=`<g class="sn" data-net="${net}">${g}${fat}</g>`;
   }
+  schPinPos=pinPos; schNetPins=groups;
   return `<svg viewBox="0 0 ${S.w} ${S.h}" xmlns="http://www.w3.org/2000/svg" class="sch" role="img" aria-label="${B.def.name} 電路圖">
-<style>.sch path,.sch rect,.sch circle{fill:none;stroke:#1d2b26;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.sch .f{fill:#1d2b26}.sch text{font-family:"Chakra Petch","PingFang TC","Microsoft JhengHei",sans-serif;fill:#1d2b26;stroke:none}
+<style>.sch path,.sch rect,.sch circle{fill:none;stroke:#1d2b26;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.sch .f{fill:#1d2b26}.sch text{font-family:"Chakra Petch","PingFang TC","Microsoft JhengHei",sans-serif;fill:#1d2b26;stroke:none;pointer-events:none}
 .sch .rf{font-size:13px;font-weight:700}.sch .vl{font-size:11px;fill:#4b5b55}.sch .pn{font-size:10px;fill:#4b5b55}.sch .pm{font-size:13px;font-weight:700}
-.sch .nl{fill:#e3edfb;stroke:#2a5fb8;stroke-width:1.2}.sch .nt{font-size:11px;font-weight:700;fill:#1f4f9e}.sch .pw{stroke:#b5361f}.sch .pt{font-size:11px;font-weight:700;fill:#b5361f}.sch .cn{fill:#f1efe6}.sch .jm{stroke:#b5361f;stroke-width:3}</style>
-<rect x="0" y="0" width="${S.w}" height="${S.h}" style="fill:#fbfaf5;stroke:none"/>${body}${labels}
+.sch .nl{fill:#e3edfb;stroke:#2a5fb8;stroke-width:1.2}.sch .nt{font-size:11px;font-weight:700;fill:#1f4f9e}.sch .pw{stroke:#b5361f}.sch .pt{font-size:11px;font-weight:700;fill:#b5361f}.sch .cn{fill:#f1efe6}.sch .jm{stroke:#b5361f;stroke-width:3}
+.sch .hit{fill:transparent;stroke:none;pointer-events:all}.sch .hw{fill:none;stroke:transparent;stroke-width:12;pointer-events:stroke}.sch rect.hw{fill:transparent;pointer-events:all}
+.sch .sc,.sch .sn{cursor:pointer}.sch .sc.hl .hit{fill:rgba(255,176,32,.18);stroke:#e08a00;stroke-width:1.5;stroke-dasharray:5 4}
+.sch .sc.hl path,.sch .sc.hl circle,.sch .sc.hl rect.cn{stroke:#d07400;stroke-width:2.4}.sch .sc.hl .f{fill:#d07400}.sch .sc.hl text{fill:#b45f00}
+.sch .sn.hl path:not(.hw){stroke:#e08a00;stroke-width:3.2}.sch .sn.hl .nl{fill:#ffe2a8;stroke:#e08a00}.sch .sn.hl .pt,.sch .sn.hl .nt{fill:#b45f00}
+.sch .pr{stroke:#fff;stroke-width:2}</style>
+<rect x="0" y="0" width="${S.w}" height="${S.h}" style="fill:#fbfaf5;stroke:none"/>${body}${labels}<g class="probes"></g>
 <text x="${S.w-12}" y="${S.h-12}" text-anchor="end" class="vl">${B.def.code} · ${B.def.name}</text></svg>`;
 }
-function showSchematic(){
+function showSchematic(){ // large view in a dialog
   const B=state.B;
   if(!B.def.sch){ toast('這片板子沒有電路圖。'); return; }
-  showModal(`<h2>電路圖：${B.def.name}</h2><p>同名的藍色標籤代表接在一起；紅色的是電源（${B.def.sch.power.map(n=>B.def.sch.names[n]||n).join('、')}）；三條橫線的符號是 GND。真實板子上的位置不會跟電路圖一樣，要靠零件編號（R1、U1…）對照。</p>
-    <div class="sch-wrap">${schematicSVG(B)}</div><div class="modal-btns"><button class="primary" id="mOk">回到工作台</button></div>`,()=>{ $('#sheet').classList.add('wide'); $('#mOk').onclick=closeModal; });
+  showModal(`<h2>電路圖：${B.def.name}</h2><p>同名的藍色標籤代表接在一起；紅色的是電源（${B.def.sch.power.map(n=>B.def.sch.names[n]||n).join('、')}）；三條橫線的符號是 GND。游標移到符號或線上，3D 板子會標出它的位置。</p>
+    <div class="sch-wrap" id="schBig">${schematicSVG(B)}</div><div class="modal-btns"><button id="mDock">改成並排顯示</button><button class="primary" id="mOk">回到工作台</button></div>`,()=>{
+      $('#sheet').classList.add('wide'); $('#mOk').onclick=closeModal; $('#mDock').onclick=()=>{ closeModal(); openSchPanel(true); };
+      wireSchSvg($('#schBig')); updateSchProbes(); });
+}
+
+/* ---------- side-by-side schematic panel + cross highlighting ---------- */
+const schPanel=$('#schPanel'), schBody=$('#schBody');
+let schPinned=null;
+function openSchPanel(open){
+  if(open&&!state.B.def.sch){ toast('這片板子沒有電路圖。'); return; }
+  const wasHidden=schPanel.hidden;
+  if(innerWidth<=820){ if(schPanel.parentElement!==$('#dock')) $('#dock').prepend(schPanel); } else if(schPanel.parentElement!==stage) stage.appendChild(schPanel);
+  schPanel.hidden=!open; $('#btnSch').classList.toggle('on',open);
+  if(open&&wasHidden&&innerWidth>820&&!schPanel.dataset.moved){ // dock to the right half of the free area, full height
+    const r=stage.getBoundingClientRect(), side=$('#side').getBoundingClientRect(), hud=$('#hud').getBoundingClientRect();
+    const free=r.right-side.right-16; const pw=Math.max(340,Math.min(720,free*0.46));
+    Object.assign(schPanel.style,{left:'auto',right:Math.max(16,r.right-r.right+16)+'px',top:'58px',width:pw+'px',height:Math.max(240,hud.top-r.top-58-12)+'px'});
+  }
+  if(open) refreshSchPanel(); else { schPinned=null; set3DHighlight(null,null); }
+  layout(); setCam(CAM_HOME);
+}
+new ResizeObserver(()=>{ if(!schPanel.hidden) layout(); }).observe(schPanel);
+function refreshSchPanel(){
+  if(schPanel.hidden) return;
+  if(!state.B.def.sch){ openSchPanel(false); return; }
+  schBody.innerHTML=schematicSVG(state.B); wireSchSvg(schBody); schPinned=null; set3DHighlight(null,null); updateSchProbes();
+}
+function wireSchSvg(root){
+  const target=e=>{ const sc=e.target.closest('.sc'), sn=e.target.closest('.sn'); return sc?{ref:sc.dataset.ref}:sn?{net:sn.dataset.net}:null; };
+  root.addEventListener('pointermove',e=>{ const t=target(e); const cur=t||schPinned; set3DHighlight(cur&&cur.ref,cur&&cur.net); schMark(cur); });
+  root.addEventListener('pointerleave',()=>{ set3DHighlight(schPinned&&schPinned.ref,schPinned&&schPinned.net); schMark(schPinned); });
+  root.addEventListener('click',e=>{ const t=target(e);
+    if(!t){ schPinned=null; set3DHighlight(null,null); schMark(null); return; }
+    schPinned=t; set3DHighlight(t.ref,t.net); schMark(t);
+    if(t.ref){ inspect(t.ref); focusPart(t.ref); }
+    else toast(`已標出 ${netName(t.net)} 這條線在板子上的所有走線與焊點。再點空白處取消。`); });
+}
+const netName=n=>(state.B.def.sch&&state.B.def.sch.names[n])||n;
+function schMark(t){
+  for(const svg of document.querySelectorAll('svg.sch')){
+    svg.querySelectorAll('.hl').forEach(el=>el.classList.remove('hl'));
+    if(!t) continue;
+    if(t.ref) svg.querySelectorAll(`.sc[data-ref="${t.ref}"]`).forEach(el=>el.classList.add('hl'));
+    if(t.net) svg.querySelectorAll(`.sn[data-net="${t.net}"]`).forEach(el=>el.classList.add('hl'));
+  }
+}
+function updateSchProbes(){
+  for(const svg of document.querySelectorAll('svg.sch')){
+    const g=svg.querySelector('.probes'); if(!g) continue; let h='';
+    for(const [w,col,lab] of [['red','#e5484d','紅'],['black','#151515','黑']]){
+      const p=state[w]; if(!p) continue;
+      let pos=null;
+      if(p.ref&&schPinPos[`${p.ref}.${p.pin}`]) pos=schPinPos[`${p.ref}.${p.pin}`].P;
+      else if(p.net&&schNetPins[p.net]) pos=schPinPos[schNetPins[p.net][0]].P;
+      if(!pos) continue;
+      const dx=w==='red'?-7:7;
+      h+=`<circle class="pr" cx="${pos[0]+dx}" cy="${pos[1]-7}" r="7" style="fill:${col}"/><text x="${pos[0]+dx}" y="${pos[1]-3.5}" text-anchor="middle" style="fill:#fff;font-size:9px;font-weight:700">${lab}</text>`;
+    }
+    g.innerHTML=h;
+  }
+}
+// 3D side: outline box + bouncing arrow for a part, glowing copper for a net
+const MAT_HL=new THREE.MeshStandardMaterial({color:0xffc23a,emissive:0xff8a00,emissiveIntensity:0.85,metalness:0.3,roughness:0.4});
+const hlBox=new THREE.Box3Helper(new THREE.Box3(),0xffb020); hlBox.visible=false; hlBox.renderOrder=9; scene.add(hlBox);
+const hlArrow=new THREE.Mesh(new THREE.ConeGeometry(0.22,0.5,16),new THREE.MeshBasicMaterial({color:0xffb020})); hlArrow.rotation.x=Math.PI; hlArrow.visible=false; scene.add(hlArrow);
+let hlMeshes=[], hlKey='', hlArrowY=0;
+function partBox(ref){
+  const b=new THREE.Box3(); const p=compParts[ref]; if(!p) return null;
+  p.group.updateMatrixWorld(true);
+  p.group.traverse(o=>{ if(o.isMesh&&o.material!==MAT.hit&&o.visible) b.expandByObject(o); });
+  return b.isEmpty()?null:b;
+}
+function set3DHighlight(ref,net){
+  const key=(ref||'')+'|'+(net||''); if(key===hlKey) return; hlKey=key;
+  for(const m of hlMeshes) m.material=m.userData._mat; hlMeshes=[];
+  hlBox.visible=false; hlArrow.visible=false;
+  if(ref){ const b=partBox(ref); if(b){ b.expandByScalar(0.06); hlBox.box.copy(b); hlBox.visible=true;
+    const c=b.getCenter(new THREE.Vector3()); hlArrowY=b.max.y+0.55; hlArrow.position.set(c.x,hlArrowY,c.z); hlArrow.visible=true; } }
+  if(net&&boardGroup){
+    const B=state.B;
+    boardGroup.traverse(o=>{ if(!o.isMesh||o.material===MAT.hit) return; const u=o.userData; let n=null;
+      if(u.kind==='trace') n=B.segMap[u.seg].net; else if(u.kind==='via') n=u.net;
+      else if((u.kind==='pad'||u.kind==='tp'||u.kind==='lead')&&u.ref) n=B.byRef[u.ref].pins[u.pin-1].net;
+      if(n===net){ o.userData._mat=o.material; o.material=MAT_HL; hlMeshes.push(o); } });
+  }
+}
+function clear3DHighlightForRebuild(){ hlMeshes=[]; hlKey=''; hlBox.visible=false; hlArrow.visible=false; }
+let camAnim=null;
+function focusPart(ref){
+  const b=partBox(ref); if(!b) return;
+  const c=b.getCenter(new THREE.Vector3());
+  if(state.flipped&&(b.max.y<FLIP_H)) toast(`${ref} 在板子正面，現在是背面朝上。`);
+  const dir=camera.position.clone().sub(controls.target).normalize();
+  const dist=Math.max(7,Math.min(13,camera.position.distanceTo(controls.target)*0.55));
+  camAnim={t:0,fromT:controls.target.clone(),toT:c,fromP:camera.position.clone(),toP:c.clone().addScaledVector(dir,dist)};
+}
+function stepCamAnim(dt){
+  if(!camAnim) return;
+  camAnim.t=Math.min(1,camAnim.t+dt/0.45); const k=1-Math.pow(1-camAnim.t,3);
+  controls.target.lerpVectors(camAnim.fromT,camAnim.toT,k); camera.position.lerpVectors(camAnim.fromP,camAnim.toP,k);
+  if(camAnim.t>=1) camAnim=null;
+}
+// drag the panel by its header
+{
+  const head=$('#schHead'); let drag=null;
+  head.addEventListener('pointerdown',e=>{ if(e.target.closest('button')||innerWidth<=820) return; const r=schPanel.getBoundingClientRect(), s=stage.getBoundingClientRect();
+    drag={dx:e.clientX-r.left,dy:e.clientY-r.top,s}; head.setPointerCapture(e.pointerId); });
+  head.addEventListener('pointermove',e=>{ if(!drag) return; const r=schPanel.getBoundingClientRect();
+    const x=Math.max(0,Math.min(drag.s.width-r.width,e.clientX-drag.s.left-drag.dx)), y=Math.max(0,Math.min(drag.s.height-60,e.clientY-drag.s.top-drag.dy));
+    Object.assign(schPanel.style,{left:x+'px',top:y+'px',right:'auto'}); schPanel.dataset.moved='1'; layout(); });
+  head.addEventListener('pointerup',()=>{ drag=null; });
+  $('#schClose').onclick=()=>openSchPanel(false);
+  $('#schBigBtn').onclick=()=>showSchematic();
 }
 
 /* =====================================================================
@@ -2242,8 +2396,7 @@ function layout(){
   const r=stage.getBoundingClientRect(); const w=Math.max(1,r.width), h=Math.max(1,r.height);
   renderer.setSize(w,h,false); camera.aspect=w/h;
   const wide=innerWidth>820;
-  if(wide){ const side=$('#side').getBoundingClientRect(), hud=$('#hud').getBoundingClientRect();
-    const offX=-(side.right)/2+8, offY=(h-hud.top+8)/2; camera.setViewOffset(w,h,offX,offY,w,h); }
+  if(wide){ const f=freeRect(); const offX=w/2-(f.x0+f.x1)/2, offY=h/2-(f.y0+f.y1)/2; camera.setViewOffset(w,h,offX,offY,w,h); }
   else camera.clearViewOffset();
   camera.updateProjectionMatrix();
 }
@@ -2254,7 +2407,8 @@ renderer.setAnimationLoop(()=>{
   controls.update();
   if(dialKnob){ const d=dialTarget-dialKnob.rotation.y; dialKnob.rotation.y+=d*0.25; }
   if((hoverTick++&1)===0) doHover();
-  updateFlow(Math.min(flowClock.getDelta(),0.1));
+  const dt=Math.min(flowClock.getDelta(),0.1); updateFlow(dt); stepCamAnim(dt);
+  if(hlArrow.visible) hlArrow.position.y=hlArrowY+Math.sin(performance.now()/180)*0.12;
   renderer.render(scene,camera);
 });
 
