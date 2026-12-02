@@ -455,6 +455,17 @@ Object.assign(PIN_SHORT,{ OUTLET:['L','N','G'], PLUG:['L','N','G'], SOCKET:['L',
 Object.assign(KIND,{ OUTLET:'OUTLET', PLUG:'CONN', SOCKET:'CONN', ROCKER:'SW', KSD:'KSD', TFUSE:'TFUSE', NEON:'NEON', PLATE:'PLATE', COIL:'COIL', BRIDGE:'BRIDGE', DCMOTOR:'DCMOTOR', FANMOTOR:'FANMOTOR', CAPAC:'C', SPEED:'SPEED', BREAKER:'BREAKER' });
 Object.assign(TYPE_NAME,{ OUTLET:'牆壁插座', PLUG:'插頭', SOCKET:'插座孔', ROCKER:'翹板開關', KSD:'溫控器', TFUSE:'溫度保險絲', NEON:'氖燈指示燈', PLATE:'電熱盤', COIL:'電熱絲', BRIDGE:'橋式整流器', DCMOTOR:'直流馬達', FANMOTOR:'風扇馬達', CAPAC:'運轉電容', SPEED:'段速開關', BREAKER:'過載保護器' });
 const APP=new Set(['OUTLET','PLUG','SOCKET','ROCKER','KSD','TFUSE','NEON','PLATE','COIL','BRIDGE','DCMOTOR','FANMOTOR','CAPAC','SPEED','BREAKER']);
+// air conditioner + washing machine parts
+Object.assign(FP,{ MODE:[[-0.6,0.5],[0,0.5],[0.6,0.5]], PROG:[[-0.6,0.5],[-0.2,0.5],[0.2,0.5],[0.6,0.5]], OLP:[[-0.3,0],[0.3,0]],
+  COMP:[[-0.3,-0.3],[0.3,-0.3],[0,0.2]], PSC3:[[-0.3,1.6],[0,1.6],[0.3,1.6]], DUALCAP:[[0,0.25],[-0.28,-0.18],[0.28,-0.18]],
+  LIDSW:[[-0.3,0],[0.3,0]], PSW:[[-0.3,0],[0.3,0]], VALVE:[[-0.3,0],[0.3,0]], WMOTOR:[[-0.3,1.7],[0,1.7],[0.3,1.7]], EARTH:[[0,0]] });
+Object.assign(PIN_NAMES,{ MODE:['IN 進','送風 出','冷氣 出'], PROG:['IN 進','1 進水','2 洗衣','3 脫水'], OLP:['1','2'],
+  COMP:['C 共同','S 啟動','R 運轉'], PSC3:['COM 共同','RUN 主線圈','AUX 副線圈'], DUALCAP:['C 共同','HERM 壓縮機','FAN 風扇'],
+  LIDSW:['1','2'], PSW:['1','2'], VALVE:['1','2'], WMOTOR:['COM 共同','CW 正轉','CCW 反轉'], EARTH:['接地'] });
+Object.assign(PIN_SHORT,{ MODE:['IN','送風','冷氣'], PROG:['IN','1','2','3'], COMP:['C','S','R'], PSC3:['COM','RUN','AUX'], DUALCAP:['C','HERM','FAN'], WMOTOR:['COM','CW','CCW'], EARTH:['⏚'] });
+Object.assign(KIND,{ MODE:'MODESW', PROG:'PROG', OLP:'KSD', COMP:'COMP', PSC3:'PSC3', DUALCAP:'DUALCAP', LIDSW:'SW', PSW:'KSD', VALVE:'VALVE', WMOTOR:'WMOTOR', EARTH:'CONN' });
+Object.assign(TYPE_NAME,{ MODE:'模式開關', PROG:'程式開關', OLP:'過載保護器', COMP:'壓縮機', PSC3:'風扇馬達', DUALCAP:'雙聯運轉電容', LIDSW:'上蓋安全開關', PSW:'水位開關', VALVE:'電磁閥', WMOTOR:'洗衣馬達', EARTH:'接地螺絲' });
+['MODE','PROG','OLP','COMP','PSC3','DUALCAP','LIDSW','PSW','VALVE','WMOTOR','EARTH'].forEach(t=>APP.add(t));
 
 const BOARDS={
   led:{ code:'LB-01', title:'LED INDICATOR  REV1.2', name:'LED 指示燈板', w:14, h:9,
@@ -751,6 +762,61 @@ Object.assign(BOARDS,{
     sch:{ w:820, h:420, power:[], names:{T3:'H 高速',T2:'M 中速',T1:'L 低速'}, at:{ AC:[60,210,0], P1:[150,210,180], SP1:[320,210,0], C1:[540,110,0], M1:[650,280,0] } },
   },
 });
+Object.assign(BOARDS,{
+  aircon:{ code:'WA-2.8K', title:'窗型冷氣（拆開外殼）', name:'窗型冷氣', w:14, h:9, appliance:true, gnd:'AC.2',
+    power:{ volt:220, kind:'mains', label:'220V 60Hz' }, pinNets:{'AC.1':'ACL','AC.2':'ACN','AC.3':'ACG'}, controls:['mode'],
+    comps:[ {ref:'AC', type:'OUTLET', x:-10.8, z:2.8, rot:0, val:'冷氣專用插座 220V', lab:[0,-1.0]},
+      {ref:'P1', type:'PLUG', n:3, x:-8.6, z:2.8, rot:0, val:'220V 三孔插頭', lab:[0.2,-0.75]},
+      {ref:'MS1', type:'MODE', x:-4.4, z:-2.8, rot:0, val:'模式開關 關／送風／冷氣', lab:[0,-0.55]},
+      {ref:'TH1', type:'KSD', x:-1.8, z:-2.8, rot:0, val:'溫度控制器', lab:[0,-0.6]},
+      {ref:'OL1', type:'OLP', x:2.2, z:-2.6, rot:0, val:'過載保護器（Klixon）', lab:[0,-0.6]},
+      {ref:'CM1', type:'COMP', x:3.6, z:1.0, rot:0, val:'壓縮機', lab:[0,-1.9]},
+      {ref:'C1', type:'DUALCAP', x:-0.6, z:1.0, rot:0, val:'雙聯電容 35＋5µF 370V', caps:{'1-2':35,'1-3':5}, lab:[0,-0.9]},
+      {ref:'FM1', type:'PSC3', x:-4.3, z:1.2, rot:0, val:'風扇馬達', lab:[0,-1.6]},
+      {ref:'E1', type:'EARTH', x:5.9, z:3.8, rot:0, val:'接地螺絲', lab:[0,-0.4]},
+    ],
+    nets:{
+      L:[[...CORD('L',1,-2.3),'MS1.1']],
+      LF:[['MS1.2',[-4.4,-1.0],[-2.4,-1.0],[-2.4,3.6],[-4.3,3.6],'FM1.2'],['MS1.2',[-4.4,-1.4],[-0.6,-1.4],'C1.1']],
+      LC:[['MS1.3',[-3.8,-1.8],[-2.14,-1.8],'TH1.1']],
+      LT:[['TH1.2',[0.6,-2.8],[0.6,3.4],[3.6,3.4],'CM1.3']],
+      HERM:[['C1.2',[-0.88,-0.4],[3.9,-0.4],'CM1.2']],
+      FANC:[['C1.3',[-0.32,4.0],[-4.0,4.0],'FM1.3']],
+      COMPC:[['CM1.1',[3.3,-1.6],[2.5,-1.6],'OL1.2']],
+      N:[[...CORD('N',2,4.3),[-4.6,4.3],'FM1.1'],['FM1.1',[-4.9,2.8],[-4.9,4.1],[1.2,4.1],[1.2,-3.6],[1.9,-3.6],'OL1.1']],
+      G:[[...CORD('G',3,4.4),[5.9,4.4],'E1.1']],
+    },
+    wcol:{ L:'#1c1c1c', LF:'#2a5bd7', LC:'#d23a33', LT:'#d23a33', HERM:'#e8c21e', FANC:'#8a3fc7', COMPC:'#f0f0f0', N:'#f0f0f0', G:'#79b030' },
+    scen:[{label:'', sw:{}, ext:{mode:2}}],
+    sch:{ w:860, h:470, power:[], names:{LF:'送風線',LC:'冷氣線',LT:'溫控後',COMPC:'C 端'}, at:{ AC:[60,210,0], P1:[150,210,180], MS1:[300,210,0], TH1:[460,110,0], CM1:[660,170,0], OL1:[660,330,90], C1:[470,300,0], FM1:[300,390,0], E1:[150,380,0] } },
+  },
+  washer:{ code:'WM-10KG', title:'直立式洗衣機（拆開機殼）', name:'直立式洗衣機', w:14, h:9, appliance:true, gnd:'AC.2',
+    power:MAINS, pinNets:{'AC.1':'ACL','AC.2':'ACN','AC.3':'ACG'}, controls:['prog'],
+    comps:[ ...OUTLET_PLUG(3),
+      {ref:'PG1', type:'PROG', x:-4.4, z:-2.8, rot:0, val:'程式開關 停止／進水／洗衣／脫水', lab:[0,-0.55]},
+      {ref:'WL1', type:'PSW', x:-1.4, z:-2.8, rot:0, val:'水位開關（水滿斷開）', lab:[0,-0.55]},
+      {ref:'IV1', type:'VALVE', x:1.4, z:-2.8, rot:0, val:'進水電磁閥', act:'進水', r:4200, lab:[0,-0.7]},
+      {ref:'LS1', type:'LIDSW', x:-1.4, z:-0.4, rot:0, val:'上蓋安全開關', lab:[0,-0.55]},
+      {ref:'DV1', type:'VALVE', x:1.4, z:-0.4, rot:0, val:'排水電磁閥', act:'排水', r:1200, lab:[0,-0.7]},
+      {ref:'C1', type:'CAPAC', x:1.6, z:2.4, rot:0, val:'馬達電容 12µF 250V', cap:12, lab:[0,-0.55]},
+      {ref:'M1', type:'WMOTOR', x:4.6, z:0.4, rot:0, val:'洗衣馬達（正反轉）', lab:[0,-1.75]},
+      {ref:'E1', type:'EARTH', x:6.2, z:3.9, rot:0, val:'接地螺絲', lab:[0,-0.4]},
+    ],
+    nets:{
+      L:[[...CORD('L',1,-2.3),'PG1.1']],
+      LFILL:[['PG1.2',[-4.6,-1.6],[-1.7,-1.6],'WL1.1']],
+      LF2:[['WL1.2','IV1.1']],
+      CW:[['PG1.3',[-4.2,-1.2],[0.9,-1.2],[0.9,2.4],'C1.1'],['C1.1',[1.28,3.0],[4.6,3.0],'M1.2']],
+      LSP:[['PG1.4',[-3.8,-0.4],'LS1.1']],
+      CCW:[['LS1.2','DV1.1'],['DV1.1',[1.1,0.4],[2.2,0.4],[2.2,2.4],'C1.2'],['C1.2',[1.92,3.6],[4.9,3.6],'M1.3']],
+      N:[[...CORD('N',2,4.2),[4.3,4.2],'M1.1'],['IV1.2',[2.6,-2.8],[2.6,-0.4],'DV1.2'],['DV1.2',[1.7,0.1],[3.0,0.1],[3.0,3.9],[4.25,3.9],'M1.1']],
+      G:[[...CORD('G',3,4.4),[6.2,4.4],'E1.1']],
+    },
+    wcol:{ L:'#6b3a17', LFILL:'#2a5bd7', LF2:'#2a5bd7', CW:'#d23a33', LSP:'#e8c21e', CCW:'#f08a24', N:'#1f4fb8', G:'#79b030' },
+    scen:[{label:'進水時，', sw:{}, ext:{prog:1}},{label:'洗衣時，', sw:{}, ext:{prog:2}},{label:'脫水時，', sw:{}, ext:{prog:3}}],
+    sch:{ w:880, h:470, power:[], names:{LFILL:'進水線',LF2:'水位後',CW:'正轉',CCW:'反轉',LSP:'脫水線'}, at:{ AC:[60,210,0], P1:[150,210,180], PG1:[300,210,0], WL1:[470,90,0], IV1:[620,90,0], LS1:[470,330,0], DV1:[620,330,90], C1:[760,140,90], M1:[740,300,0], E1:[150,390,0] } },
+  },
+});
 
 function makeRuntimeBoard(id){
   const def=BOARDS[id];
@@ -887,6 +953,14 @@ function stampComp(E,c,st){
     case 'DCMOTOR': if(!has('damaged')) E.push({t:'R',n:[a,b],r:c.r||18,motor:c.ref}); break;
     case 'FANMOTOR': { const [Lc,Lh,Lm,Ll,La]=L; E.push({t:'R',n:[Lc,Lh],r:80,motor:c.ref}); R(Lh,Lm,25); R(Lm,Ll,25); if(!has('aux_open')) R(Lc,La,120); break; }
     case 'SPEED': { const s=(st.ext||{}).speed||0; if(s>0&&!has('damaged')&&!has('swfail')) R(L[0],L[s],0.02); break; }
+    case 'MODESW': { const m=(st.ext||{}).mode||0; if(!has('damaged')&&!has('swfail')){ if(m>=1) R(L[0],L[1],0.02); if(m===2) R(L[0],L[2],0.02); } break; }
+    case 'PROG': { const p=(st.ext||{}).prog||0; if(p>0&&!has('damaged')&&!has('swfail')) R(L[0],L[p],0.02); break; }
+    case 'COMP': { const [Lc,Ls,Lr]=L; // running, the run winding looks like ~28Ω (back-EMF); with the power off you measure the copper (~2.5Ω)
+      E.push({t:'R',n:[Lc,Lr],r:st.plugged?28:2.5,motor:c.ref}); if(!has('start_open')) R(Lc,Ls,4.5); break; }
+    case 'PSC3': { const [Lc,Lr,La]=L; E.push({t:'R',n:[Lc,Lr],r:60,motor:c.ref}); if(!has('aux_open')) R(Lc,La,90); break; }
+    case 'DUALCAP': if(has('short')) R(L[0],L[1],0.5); break;
+    case 'VALVE': E.push({t:'R',n:[a,b],r:c.r||4200,valve:c.ref}); break;
+    case 'WMOTOR': { const [Lc,Lcw,Lccw]=L; E.push({t:'R',n:[Lc,Lcw],r:25,motor:c.ref}); E.push({t:'R',n:[Lc,Lccw],r:25,motor:c.ref}); break; }
     case 'D': case 'LED': { const md=DM[c.model]; E.push({t:'D',n:[a,b],Is:md.Is,nn:md.n,ref:c.ref,led:kind==='LED'}); break; }
     case 'Q': {
       const [Le,Lb,Lc]=L;
@@ -912,18 +986,31 @@ function ledCurrents(E,S){
 }
 // what a person would notice on an appliance: heating, indicator lamps, motors turning or humming, sockets live
 function observe(st,E,S){
-  const o={heat:{},lamp:{},spin:{},hum:{},live:{}};
+  const o={heat:{},lamp:{},spin:{},hum:{},live:{},valve:{}};
   const I=e=>Math.abs(S.V(e.n[0])-S.V(e.n[1]))/e.r;
-  // a PSC motor only starts if its capacitor branch (capacitor, its wires, the aux winding) is intact
+  const segNet=f=>f.k==='trace'?st.B.segMap[f.seg].net:null;
+  // a capacitor-run motor only starts if its capacitor branch (capacitor, its wires, the aux winding) is intact
   const caps=st.B.comps.filter(k=>k.type==='CAPAC'), capNets=caps.flatMap(k=>k.pins.map(p=>p.net));
-  const capBad=st.faults.some(f=>caps.some(k=>k.ref===f.ref)||(f.k==='trace'&&capNets.includes(st.B.segMap[f.seg].net)));
+  const capBad=st.faults.some(f=>caps.some(k=>k.ref===f.ref)||capNets.includes(segNet(f)));
+  const dual=st.B.comps.find(k=>k.type==='DUALCAP');
+  const dualBad=(sec,pin)=>!!dual&&st.faults.some(f=>(f.ref===dual.ref&&([sec,'open','short'].includes(f.k)||(f.k==='cold'&&(f.pin===1||f.pin===pin))))||segNet(f)===dual.pins[pin-1].net);
+  const cur={};
   for(const e of E){
     if(e.heat) o.heat[e.heat]=Math.max(o.heat[e.heat]||0,I(e));
     if(e.neon) o.lamp[e.neon]=I(e)>2e-4;
-    if(e.motor){ const c=st.B.byRef[e.motor], i=I(e);
-      if(c.type==='DCMOTOR') o.spin[e.motor]=i>0.2?1:0;
-      else { const s=(st.ext||{}).speed||0; o.spin[e.motor]=0;
-        if(i>0.2){ if(capBad||hasFault(st,e.motor,'aux_open')||st.faults.some(f=>f.ref===e.motor&&f.k==='cold'&&f.pin===5)) o.hum[e.motor]=true; else o.spin[e.motor]=s/3; } } }
+    if(e.valve) o.valve[e.valve]=I(e)>0.01;
+    if(e.motor) cur[e.motor]=Math.max(cur[e.motor]||0,I(e));
+  }
+  for(const [ref,i] of Object.entries(cur)){
+    const c=st.B.byRef[ref], has=k=>hasFault(st,ref,k); o.spin[ref]=0;
+    if(c.type==='DCMOTOR'){ o.spin[ref]=i>0.2?1:0; continue; }
+    if(i<0.2) continue;
+    let bad=false, rate=1;
+    if(c.type==='FANMOTOR'){ bad=capBad||has('aux_open')||st.faults.some(f=>f.ref===ref&&f.k==='cold'&&f.pin===5); rate=((st.ext||{}).speed||0)/3; }
+    else if(c.type==='PSC3'){ bad=dualBad('weak_fan',3)||has('aux_open'); }
+    else if(c.type==='COMP'){ bad=dualBad('weak_herm',2)||has('start_open'); }
+    else if(c.type==='WMOTOR'){ bad=capBad; rate=((st.ext||{}).prog===3)?1.4:0.45; }
+    if(bad) o.hum[ref]=true; else o.spin[ref]=rate;
   }
   for(const k of Object.keys(o.heat)) o.heat[k]=o.heat[k]>1;
   for(const c of st.B.comps) if(c.type==='SOCKET') o.live[c.ref]=Math.abs(S.V(c.pins[0].lead)-S.V(c.pins[1].lead))>50;
@@ -1251,6 +1338,7 @@ const APP_LEVELS=[
     {t:'再量 <b>N 和 G</b>（中性線對接地）。看看哪一孔才是真正有電的火線。', chk:m=>m.mode==='VAC'&&pairAny(m,'ACN','ACG')},
     {t:'點<b>插頭</b>插上插座（開關已經是 ON），量延長線插座 <b>S1 的 L–N</b>。', chk:m=>m.mode==='VAC'&&m.plugged&&pairAny(m,'L2','N')},
     {t:'插座沒電。<b>拔掉插頭</b>。', state:true, chk:m=>!m.plugged},
+    {t:'點一下<b>外殼</b>把它拆開（插頭拔掉才拆得開）。', state:true, chk:m=>m.shellOpen},
     {t:'轉<b>通路檔</b>，量<b>插頭 L 腳</b>到 <b>S1 的 L 孔</b>。', chk:m=>m.mode==='CONT'&&!m.plugged&&pairAny(m,'L','L2')},
     {t:'一段一段縮小範圍：量<b>插頭 L 腳</b>到<b>過載保護器 CB1 的進線端子</b>。', chk:m=>m.mode==='CONT'&&!m.plugged&&m.red&&m.black&&m.red.net==='L'&&m.black.net==='L'&&isOL(m)},
     {t:'提交診斷（位置選「電線」）。', diag:{seg:'L#0'}},
@@ -1268,6 +1356,7 @@ const APP_LEVELS=[
 <p>指示燈接在開關後面、溫控器前面，所以「燈會亮」只代表開關以前是好的。</p>${SAFETY}`,
   tasks:[
     {t:'燈亮但不熱。先<b>拔掉插頭</b>（點插頭）。', state:true, chk:m=>!m.plugged},
+    {t:'點一下<b>外殼</b>把它拆開（插頭拔掉才拆得開）。', state:true, chk:m=>m.shellOpen},
     {t:'轉 <b>Ω</b> 檔，量<b>插頭的 L 腳到 N 腳</b>（開關保持 ON）。', chk:m=>m.mode==='OHM'&&!m.plugged&&pairAny(m,'L','N')},
     {quiz:{q:'1500W、110V 的電熱水壺，插頭兩腳正常應該量到幾 Ω？現在卻量到約 150kΩ，代表？',
       opts:['約 8Ω；150kΩ 代表電熱盤那條路斷了，只剩指示燈的限流電阻','約 150kΩ；這是正常的','約 110Ω；電熱盤短路'], ans:0,
@@ -1291,6 +1380,7 @@ const APP_LEVELS=[
 <li>橋式整流：二極體檔量「−」到「+」約 1.0–1.2V。</li></ul>${SAFETY}`,
   tasks:[
     {t:'沒有風會過熱！立刻<b>拔掉插頭</b>。', state:true, chk:m=>!m.plugged},
+    {t:'點一下<b>外殼</b>把它拆開（插頭拔掉才拆得開）。', state:true, chk:m=>m.shellOpen},
     {t:'轉 <b>Ω</b> 檔，量<b>插頭兩腳</b>（開關 ON）。', chk:m=>m.mode==='OHM'&&!m.plugged&&pairAny(m,'L','N')},
     {quiz:{q:'插頭兩腳量到約 18Ω，這代表？',
       opts:['開關、溫度保險絲、電熱絲這條路是通的','電熱絲斷了','整台都壞了'], ans:0,
@@ -1314,6 +1404,7 @@ const APP_LEVELS=[
 <li>轉到電容檔 <b>⊣⊢</b> 量，跟外殼上的標示（1.5µF）比較。少 20% 以上就該換。</li></ul>${SAFETY}`,
   tasks:[
     {t:'嗡嗡叫的馬達很快會發燙。先<b>拔掉插頭</b>。', state:true, chk:m=>!m.plugged},
+    {t:'點一下<b>外殼</b>把它拆開（插頭拔掉才拆得開）。', state:true, chk:m=>m.shellOpen},
     {t:'段速切到 <b>3</b>，轉 <b>Ω</b> 檔量<b>插頭兩腳</b>（等於量主線圈）。', chk:m=>m.mode==='OHM'&&!m.plugged&&m.ext.speed===3&&pairAny(m,'L','N')},
     {t:'量馬達的<b>副線圈</b>：COM（黑線）到 AUX（黃線）的端子。', chk:m=>m.mode==='OHM'&&!m.plugged&&pairAny(m,'N','AUX')},
     {quiz:{q:'主線圈約 80Ω、副線圈約 120Ω 都正常，馬達卻只會嗡嗡叫。最可能是？',
@@ -1328,7 +1419,67 @@ const APP_LEVELS=[
 },
 ];
 LEVELS.push(...APP_LEVELS);
-const CHALLENGE={ n:17, challenge:true, title:'綜合挑戰', sub:'隨機板子、隨機故障',
+const APP_LEVELS2=[
+{ n:17, board:'aircon', appliance:true, title:'家電：窗型冷氣', sub:'壓縮機不啟動：雙聯電容', faults:[{k:'weak_herm',ref:'C1'}], start:{plugged:true},
+  symptom:'開冷氣模式，風扇有在吹，但吹出來的不是冷風。仔細聽，壓縮機「嗡——」幾秒後「喀」一聲就停了，過一陣子又重來。',
+  lesson:`<p class="lead">窗型冷氣用的是 <b>220V</b>。裡面最重要的兩顆馬達：<b>壓縮機</b>（把冷媒壓縮，產生冷氣）和<b>風扇馬達</b>（把冷風吹出來）。</p>
+<h3>兩顆馬達共用一顆「雙聯電容」</h3><ul>
+<li>雙聯電容有三個端子：<b>C</b>（共同）、<b>HERM</b>（給壓縮機，約 35µF）、<b>FAN</b>（給風扇，約 5µF）。</li>
+<li>HERM 那一半衰退 → 壓縮機只會嗡嗡叫、啟動不了；FAN 那一半衰退 → 風扇不轉或很慢。</li>
+<li>壓縮機啟動不了時電流很大，<b>過載保護器</b>會「喀」一聲跳開保護，冷卻後又重試。</li></ul>
+<h3>壓縮機的 C、S、R 三個端子</h3><ul>
+<li>R 運轉線圈、S 啟動線圈、C 共同點。用電阻檔兩兩量：</li>
+<li><b>C–R 最小</b>，<b>C–S 中間</b>，<b>S–R 最大</b>（剛好等於另外兩個相加）。</li>
+<li>端子標示看不清楚時，就用這個規則認出 C、S、R。任何一組 OL → 線圈斷；對外殼導通 → 線圈接地（危險）。</li></ul>
+<h3>220V 與大電容</h3><ul><li>220V 比 110V 更危險。一定先拔插頭、再拆外殼。</li>
+<li>雙聯電容很大顆，拔插頭後可能還有電：先用 V⎓ 確認，或用有絕緣把手的電阻短路放電，再量。</li></ul>${SAFETY}`,
+  tasks:[
+    {t:'聽到壓縮機啟動失敗。先<b>拔掉插頭</b>。', state:true, chk:m=>!m.plugged},
+    {t:'點一下<b>外殼</b>把它拆開（插頭拔掉才拆得開）。', state:true, chk:m=>m.shellOpen},
+    {t:'轉 <b>Ω</b> 檔，量壓縮機 <b>C–R</b> 兩個端子。', chk:m=>m.mode==='OHM'&&!m.plugged&&pairAny(m,'COMPC','LT')},
+    {t:'量壓縮機 <b>C–S</b>。', chk:m=>m.mode==='OHM'&&!m.plugged&&pairAny(m,'COMPC','HERM')},
+    {t:'量壓縮機 <b>S–R</b>。', chk:m=>m.mode==='OHM'&&!m.plugged&&pairAny(m,'HERM','LT')},
+    {quiz:{q:'C–R 約 2.5Ω、C–S 約 4.5Ω、S–R 約 7Ω。壓縮機線圈的狀況是？',
+      opts:['正常：S–R 剛好等於 C–R 加 C–S','啟動線圈斷了','運轉線圈短路'], ans:0,
+      explain:'三組都導通，而且 S–R ≈ C–R + C–S，表示兩組線圈都是好的。壓縮機本身沒壞，啟動不了要往電容找。'}},
+    {t:'先確認電容沒有殘電：轉 <b>V⎓</b>，量雙聯電容 <b>C1 的 C 與 HERM</b>。', chk:m=>m.mode==='VDC'&&!m.plugged&&pairAny(m,'LF','HERM')},
+    {t:'轉<b>電容檔 ⊣⊢</b>，量 <b>C–HERM</b>（標示 35µF）。', chk:m=>m.mode==='CAP'&&!m.plugged&&pairAny(m,'LF','HERM')},
+    {t:'再量 <b>C–FAN</b>（標示 5µF）。', chk:m=>m.mode==='CAP'&&!m.plugged&&pairAny(m,'LF','FANC')},
+    {t:'提交診斷。', diag:{ref:'C1',types:['weak','damaged']}},
+  ],
+  hints:['壓縮機三組線圈都正常。','C–FAN 約 5µF 是好的；C–HERM 只剩 3.5µF。','換一顆同規格（35＋5µF、370V 以上）的雙聯電容。'],
+  reveal:'雙聯電容的 HERM（壓縮機）那一半衰退到只剩約 3.5µF，壓縮機無法啟動，過載保護器反覆跳開。',
+},
+{ n:18, board:'washer', appliance:true, title:'家電：直立式洗衣機', sub:'脫水不轉也不排水：上蓋安全開關', faults:[{k:'swfail',ref:'LS1'}], start:{plugged:true},
+  symptom:'進水和洗衣都正常，可是轉到「脫水」就完全沒動靜：不排水、桶子也不轉。上蓋確實有蓋好。',
+  lesson:`<p class="lead">傳統直立式洗衣機的控制很直覺：<b>程式開關</b>把火線分別送到不同的負載。</p>
+<h3>每個程式接到哪裡</h3><ul>
+<li><b>進水</b>：火線 → 水位開關（水滿就斷開）→ <b>進水電磁閥</b> → N。</li>
+<li><b>洗衣</b>：火線 → <b>洗衣馬達</b>（正反轉，中間跨一顆馬達電容）。</li>
+<li><b>脫水</b>：火線 → <b>上蓋安全開關</b> → 同時打開<b>排水電磁閥</b>並讓馬達高速轉。</li></ul>
+<h3>上蓋安全開關</h3><ul>
+<li>脫水時桶子轉得很快，打開蓋子伸手進去非常危險，所以蓋子打開時這個開關會斷電。</li>
+<li>開關磨損、卡住、接點燒壞時，就會變成「蓋子蓋好也不脫水」。</li>
+<li>維修時可以量它通不通，但<b>絕對不能把它短路跳過</b>，這是保護人的零件。</li></ul>
+<h3>電磁閥</h3><p>進水閥、排水閥都是一顆線圈，用電阻檔量約幾 kΩ；OL 就是線圈燒斷。</p>${SAFETY}`,
+  tasks:[
+    {t:'把程式切到「<b>脫水</b>」，觀察：沒有排水、也不轉。', state:true, chk:m=>m.ext.prog===3},
+    {t:'<b>拔掉插頭</b>。', state:true, chk:m=>!m.plugged},
+    {t:'點一下<b>機殼</b>把它拆開（插頭拔掉才拆得開）。', state:true, chk:m=>m.shellOpen},
+    {t:'程式保持「脫水」，轉 <b>Ω</b> 檔量<b>插頭 L 腳到 N 腳</b>。', chk:m=>m.mode==='OHM'&&!m.plugged&&m.ext.prog===3&&pairAny(m,'L','N')},
+    {quiz:{q:'脫水時，火線會經過上蓋開關，再接到排水閥（約 1.2kΩ）和馬達（約 25Ω）。插頭兩腳卻量到 OL，代表？',
+      opts:['脫水這條路上有地方斷了','馬達電容壞了','進水閥壞了'], ans:0,
+      explain:'電容在直流電阻量測中本來就是開路，不影響。量到 OL 表示從程式開關、上蓋開關到負載之間有斷點。'}},
+    {t:'確認上蓋是<b>蓋上</b>的（點上蓋可以開關），轉<b>通路檔</b>量<b>上蓋安全開關 LS1</b> 兩端。', chk:m=>m.mode==='CONT'&&!m.plugged&&m.sw.LS1&&across(m,'LS1')},
+    {t:'轉 <b>Ω</b> 檔，量<b>排水電磁閥 DV1</b> 的線圈。', chk:m=>m.mode==='OHM'&&!m.plugged&&across(m,'DV1')},
+    {t:'提交診斷。', diag:{ref:'LS1',types:['damaged']}},
+  ],
+  hints:['排水閥線圈約 1.2kΩ，是好的。','上蓋蓋好時，LS1 應該導通（嗶），現在卻是 OL。','上蓋安全開關的接點壞了，要換新的，不可以把它短路。'],
+  reveal:'上蓋安全開關接點損壞，蓋子蓋好也不會導通，脫水電路被切斷。換新開關即可，切勿短路跳過。',
+},
+];
+LEVELS.push(...APP_LEVELS2);
+const CHALLENGE={ n:19, challenge:true, title:'綜合挑戰', sub:'隨機板子、隨機故障',
   lesson:`<p class="lead">隨機抽一片板子和一個故障，可能是教學板，也可能是真實模組。用你學過的方法：</p>
 <ol><li>看症狀，打開電路圖，看外觀（裂痕、冷焊點、零件方向、跳線帽）。</li>
 <li>通電，用<b>電壓追蹤法</b>縮小範圍。記得背面也有走線和焊點。</li>
@@ -1346,16 +1497,20 @@ const CHALLENGE={ n:17, challenge:true, title:'綜合挑戰', sub:'隨機板子�
     kettle:[{k:'open',ref:'FU1'},{k:'open',ref:'ST1'},{k:'open',ref:'EH1'},{k:'swfail',ref:'SW1'},{k:'open',ref:'NE1'},{k:'cold',ref:'FU1',pin:2},{k:'trace',seg:'N#1'}],
     dryer:[{k:'open',ref:'M1'},{k:'open',ref:'TF1'},{k:'open',ref:'EH1'},{k:'damaged',ref:'BR1'},{k:'swfail',ref:'SW1'},{k:'cold',ref:'M1',pin:1},{k:'trace',seg:'DCN#0'}],
     fan:[{k:'weak',ref:'C1'},{k:'open',ref:'M1'},{k:'aux_open',ref:'M1'},{k:'open',ref:'C1'},{k:'damaged',ref:'SP1'},{k:'trace',seg:'AUX#0'},{k:'cold',ref:'M1',pin:1}],
+    aircon:[{k:'weak_herm',ref:'C1'},{k:'weak_fan',ref:'C1'},{k:'open',ref:'OL1'},{k:'start_open',ref:'CM1'},{k:'open',ref:'TH1'},{k:'aux_open',ref:'FM1'},{k:'trace',seg:'HERM#0'},{k:'cold',ref:'CM1',pin:3}],
+    washer:[{k:'swfail',ref:'LS1'},{k:'open',ref:'IV1'},{k:'open',ref:'DV1'},{k:'open',ref:'WL1'},{k:'weak',ref:'C1'},{k:'open',ref:'M1'},{k:'trace',seg:'LF2#0'},{k:'cold',ref:'DV1',pin:1}],
   }
 };
 const FAULT_TYPES={ open:['open'], short:['short'], cold:['cold'], rev:['rev'], be_open:['damaged','open'], ce_short:['short','damaged'], dead:['damaged'], swfail:['damaged','open'],
-  wiper:['damaged','open'], opto_open:['damaged','open'], coil_open:['damaged','open'], nojumper:['jumper'], weak:['weak','damaged'], aux_open:['damaged','open'], damaged:['damaged'] };
+  wiper:['damaged','open'], opto_open:['damaged','open'], coil_open:['damaged','open'], nojumper:['jumper'], weak:['weak','damaged'], aux_open:['damaged','open'], damaged:['damaged'], weak_herm:['weak','damaged'], weak_fan:['weak','damaged'], start_open:['damaged','open'] };
 const TYPE_LABEL={ open:'開路（斷了）', short:'短路', cold:'冷焊／虛焊', rev:'極性裝反', damaged:'內部損壞', jumper:'跳線帽遺失', weak:'容量衰退（失效）' };
 const typeLabel=k=>(state.B&&state.B.def.appliance&&k==='cold')?'端子鬆脫／接觸不良':TYPE_LABEL[k];
 const DIAG_TYPES={ R:['open','short','cold'], F:['open','cold'], D:['open','short','rev','cold'], LED:['open','short','rev','cold'], CE:['open','short','rev','cold'], CC:['open','short','cold'], SW:['damaged','cold'], PB:['damaged','cold'], Q:['damaged','short','cold'], U:['damaged','cold'],
   C0805:['open','short','cold'], TANT:['open','short','rev','cold'], LDO:['damaged','cold'], ADJREG:['damaged','cold'], CMP:['damaged','cold'], OPTO:['damaged','cold'], RELAY:['damaged','cold'], POT:['damaged','open','cold'], LDR:['open','short','cold'], JMP:['jumper','cold'],
   KSD:['open','damaged','cold'], TFUSE:['open','cold'], NEON:['open','short','cold'], PLATE:['open','short','cold'], COIL:['open','short','cold'], BRIDGE:['damaged','short','cold'],
-  DCMOTOR:['damaged','open','cold'], FANMOTOR:['open','damaged','cold'], CAPAC:['weak','short','open','cold'], SPEED:['damaged','cold'], BREAKER:['open','damaged','cold'], ROCKER:['damaged','cold'] };
+  DCMOTOR:['damaged','open','cold'], FANMOTOR:['open','damaged','cold'], CAPAC:['weak','short','open','cold'], SPEED:['damaged','cold'], BREAKER:['open','damaged','cold'], ROCKER:['damaged','cold'],
+  MODE:['damaged','cold'], PROG:['damaged','cold'], OLP:['open','cold'], COMP:['open','damaged','cold'], PSC3:['open','damaged','cold'], DUALCAP:['weak','short','open','cold'],
+  LIDSW:['damaged','cold'], PSW:['damaged','open','cold'], VALVE:['open','short','cold'], WMOTOR:['open','damaged','cold'] };
 const diagTypesOf=c=>DIAG_TYPES[c.type]||DIAG_TYPES[kindOf(c)];
 
 /* =====================================================================
@@ -1764,7 +1919,7 @@ function addWire(group,s,def){
   const col=new THREE.Color(wireColor(def,s.net));
   const mat=new THREE.MeshStandardMaterial({color:col,roughness:0.55});
   const B=state.B; const off=plugOffset();
-  const endY=k=>{ const [ref]=k.split('.'); const c=B.byRef[ref]; if(!c) return 0.16; return c.type==='PLUG'?0.25:c.type==='FANMOTOR'?0.12:0.1; };
+  const endY=k=>{ const [ref]=k.split('.'); const c=B.byRef[ref]; if(!c) return 0.16; return ({PLUG:0.25,FANMOTOR:0.12,PSC3:0.12,WMOTOR:0.12,COMP:2.9,DUALCAP:1.35})[c.type]??0.1; };
   const P=s.pts.map((p,i)=>{ let y=0.15; const v=new THREE.Vector3(p.x,TOP+y,p.z);
     const key=i===0?s.a:i===s.pts.length-1?s.b:null;
     if(key){ v.y=TOP+endY(key); if(key.startsWith('P1.')) v.add(off); }
@@ -1875,9 +2030,167 @@ function buildAppComp(c){
       body(GEO.cyl(0.28,0.35,20),MAT.black).position.y=0.18;
       const bt=body(GEO.cyl(0.12,0.16,16),M(0xd23a33)); bt.position.y=hasFault(state,c.ref,'open')?0.5:0.4;
       lugs(0.18); break; }
+    case 'MODE': case 'PROG': {
+      body(GEO.box(1.6,0.5,0.7),M(0xe2ddd0)).position.y=0.25;
+      const knob=body(GEO.cyl(0.26,0.22,20),M(0x2b2b2b)); knob.position.set(0,0.6,-0.05); parts.knob2=knob;
+      const ptr=mesh(GEO.box(0.06,0.02,0.22),M(0xffffff)); ptr.position.set(0,0.12,-0.1); knob.add(ptr);
+      lugs(0.18); break; }
+    case 'OLP': {
+      body(GEO.cyl(0.32,0.2,22),M(0x1a1a1a)).position.y=0.12;
+      body(GEO.cyl(0.24,0.05,22),MAT.metal).position.y=0.25;
+      lugs(0.18); break; }
+    case 'COMP': {
+      body(GEO.cyl(1.55,2.4,40),M(0x2b2f2c,{metalness:0.6,roughness:0.45})).position.y=1.2;
+      body(new THREE.SphereGeometry(1.55,40,16,0,Math.PI*2,0,Math.PI/2),M(0x2b2f2c,{metalness:0.6,roughness:0.45})).position.y=2.4;
+      const cap=mesh(GEO.box(1.0,0.12,0.9),M(0x111111)); cap.position.set(0,2.9,-0.05); parts.body.add(cap);
+      const pipe=mesh(GEO.cyl(0.12,1.2,10),MAT.metal); pipe.rotation.z=Math.PI/2; pipe.position.set(1.9,1.8,0.3); parts.body.add(pipe);
+      lugs(3.0); break; }
+    case 'PSC3': case 'WMOTOR': {
+      const wm=c.type==='WMOTOR';
+      body(GEO.cyl(wm?1.25:1.3,0.9,36),M(wm?0x9aa2a8:0x7f878c,{metalness:0.5})).position.y=0.45;
+      const sh=mesh(GEO.cyl(0.08,0.5,12),MAT.metal); sh.position.y=1.1; parts.body.add(sh);
+      const rot=new THREE.Group(); rot.position.y=1.35; parts.body.add(rot);
+      if(wm){ rot.add(mesh(GEO.cyl(0.9,0.18,32),M(0x3a3a3a))); const mk=mesh(GEO.box(0.7,0.2,0.12),M(0xd23a33)); mk.position.x=0.4; rot.add(mk); }
+      else { rot.add(mesh(GEO.cyl(0.25,0.2,16),M(0x333333))); for(let k=0;k<4;k++){ const bl=mesh(GEO.box(1.2,0.04,0.45),M(0x4a5560)); bl.position.set(Math.cos(k*Math.PI/2)*0.75,0,Math.sin(k*Math.PI/2)*0.75); bl.rotation.y=-k*Math.PI/2; bl.rotation.x=0.4; rot.add(bl); } }
+      parts.spinObj=rot;
+      body(GEO.box(1.1,0.2,0.4),M(0x222222)).position.set(0,0.1,c.pins[0].lz);
+      lugs(0.24); break; }
+    case 'DUALCAP': {
+      body(GEO.cyl(0.55,1.3,28),M(0xb9bec2,{metalness:0.7,roughness:0.35})).position.y=0.65;
+      const tag=mesh(new THREE.CylinderGeometry(0.56,0.56,0.7,28,1,true),new THREE.MeshStandardMaterial({map:textTex('35+5µF 370V~','#1f3c7a','#fff',512,96,48),roughness:0.6})); tag.position.y=0.7; parts.body.add(tag);
+      lugs(1.45); break; }
+    case 'LIDSW': case 'PSW': {
+      body(GEO.box(0.8,0.4,0.45),M(c.type==='LIDSW'?0x1a1a1a:0xe6e2d6)).position.y=0.2;
+      if(c.type==='LIDSW'){ const lv=body(GEO.box(0.08,0.35,0.3),MAT.metal); lv.position.set(0.15,0.55,0); lv.rotation.z=state.sw[c.ref]?-0.6:0.1; parts.knob=lv; parts.knobLever=true; }
+      else { const tube=mesh(GEO.cyl(0.05,0.8,8),M(0xcfd8dc,{transparent:true,opacity:0.7})); tube.rotation.x=Math.PI/2; tube.position.set(0,0.3,-0.6); parts.body.add(tube); }
+      lugs(0.18); break; }
+    case 'VALVE': {
+      body(GEO.cyl(0.3,0.5,20),M(0x1a1a1a)).position.y=0.3;
+      const port=mesh(GEO.cyl(0.14,0.7,12),M(0xe6e2d6)); port.rotation.x=Math.PI/2; port.position.set(0,0.25,-0.6); parts.body.add(port);
+      lugs(0.18); break; }
+    case 'EARTH': {
+      const sc=mesh(GEO.cyl(0.16,0.08,6),MAT.metal,{kind:'lead',ref:c.ref,pin:1}); sc.position.y=0.06; g.add(sc); pickables.push(sc);
+      const ring=mesh(new THREE.TorusGeometry(0.18,0.04,6,16),brass,{kind:'pad',ref:c.ref,pin:1}); ring.rotation.x=Math.PI/2; ring.position.y=0.03; g.add(ring); pickables.push(ring); parts.joints[0]=ring;
+      const lg=new THREE.Group(); g.add(lg); parts.leads[0]=lg; break; }
   }
   return parts;
 }
+/* ---------- appliance housings: closed = what the customer brings in; click to take it apart (only when unplugged) ---------- */
+let shellGroup=null, shellRefs=null;
+function plateWithHoles(grp,x0,z0,x1,z1,y,th,holes,mat,ud){
+  const xs=[...new Set([x0,x1,...holes.flatMap(h=>[Math.max(x0,h[0]),Math.min(x1,h[2])])])].sort((a,b)=>a-b);
+  for(let i=0;i<xs.length-1;i++){
+    const a=xs[i], b=xs[i+1]; if(b-a<1e-3) continue; const mx=(a+b)/2;
+    const cut=holes.filter(h=>h[0]<mx&&h[2]>mx).map(h=>[h[1],h[3]]).sort((p,q)=>p[0]-q[0]);
+    let z=z0; const spans=[];
+    for(const [h0,h1] of cut){ if(h0>z) spans.push([z,h0]); z=Math.max(z,h1); } if(z<z1) spans.push([z,z1]);
+    for(const [s0,s1] of spans){ const m=mesh(GEO.box(b-a,th,s1-s0),mat,ud); m.position.set(mx,y,(s0+s1)/2); grp.add(m); pickables.push(m); }
+  }
+}
+function buildShell(B){
+  shellGroup=null; shellRefs=null;
+  if(!B.def.appliance) return;
+  const g=new THREE.Group(); boardGroup.add(g); shellGroup=g;
+  const R={spin:{},lamp:{},heat:{},knobs:{}}; shellRefs=R;
+  const SH={kind:'shell'};
+  const M=(col,o={})=>new THREE.MeshStandardMaterial({color:col,roughness:0.45,...o});
+  const add=(geo,mat,pos,ud=SH,rot)=>{ const m=mesh(geo,mat,ud); m.position.set(...pos); if(rot) m.rotation.set(...rot); g.add(m); pickables.push(m); return m; };
+  const ctl=(ref)=>({kind:'body',ref});
+  const walls=(h,mat,inset=0)=>{ const W=B.w+0.3-inset, D=B.h+0.3-inset;
+    add(GEO.box(W,h,0.15),mat,[0,h/2,D/2]); add(GEO.box(W,h,0.15),mat,[0,h/2,-D/2]);
+    add(GEO.box(0.15,h,D),mat,[W/2,h/2,0]); add(GEO.box(0.15,h,D),mat,[-W/2,h/2,0]); };
+  const fanBlades=(pos,r,axis,col)=>{ const f=new THREE.Group(); f.position.set(...pos); g.add(f);
+    for(let k=0;k<3;k++){ const bl=mesh(GEO.box(r,0.04,r*0.42),M(col,{transparent:true,opacity:0.8})); const a=k*2*Math.PI/3;
+      bl.position.set(Math.cos(a)*r*0.55,0,Math.sin(a)*r*0.55); bl.rotation.y=-a; bl.rotation.x=0.35; f.add(bl); }
+    f.add(mesh(GEO.cyl(r*0.18,0.2,16),M(0x333333)));
+    if(axis==='z') f.rotation.x=Math.PI/2; if(axis==='x') f.rotation.z=Math.PI/2;
+    const spinner=new THREE.Group(); f.add(spinner); return f; };
+  switch(B.id){
+    case 'strip': {
+      const white=M(0xf3f1ea,{roughness:0.35}); walls(1.15,white);
+      plateWithHoles(g,-7.15,-4.65,7.15,4.65,1.2,0.12,[[1.0,-0.3,2.2,1.05],[4.0,-0.3,5.2,1.05],[-2.05,-2.25,-1.15,-1.35],[-4.95,-2.15,-4.25,-1.45]],white,SH);
+      const tag=new THREE.Mesh(new THREE.PlaneGeometry(4.2,0.6),new THREE.MeshBasicMaterial({map:textTex('4 OUTLET  15A  110V','#f3f1ea','#9a968a',512,72,40)})); tag.rotation.x=-Math.PI/2; tag.position.set(-3.2,1.27,3.2); g.add(tag);
+      break; }
+    case 'kettle': {
+      const base=M(0x2b2b2b); walls(1.0,base); plateWithHoles(g,-7.15,-4.65,7.15,4.65,1.05,0.12,[],base,SH);
+      const steel=M(0xdfe4e8,{metalness:0.45,roughness:0.28});
+      add(new THREE.CylinderGeometry(3.3,3.6,5.2,48),steel,[2.0,3.7,0.3]);
+      add(GEO.cyl(3.05,0.25,40),M(0x1c1c1c),[2.0,6.4,0.3]); add(GEO.cyl(0.4,0.35,16),M(0x1c1c1c),[2.0,6.7,0.3]);
+      add(GEO.box(0.8,4.6,1.1),M(0x1c1c1c),[-2.15,3.7,0.3]);
+      add(GEO.box(1.3,0.5,1.1),M(0x1c1c1c),[-1.55,5.8,0.3]); add(GEO.box(1.3,0.5,1.1),M(0x1c1c1c),[-1.55,1.7,0.3]);
+      add(new THREE.ConeGeometry(0.75,1.7,20),steel,[5.9,5.6,0.3],SH,[0,0,-Math.PI/2.4]);
+      const win=add(GEO.box(0.6,3.2,0.12),M(0x9fd2ff,{transparent:true,opacity:0.55}),[2.0,3.6,3.62]);
+      const lamp=M(0x6b2a10,{emissive:0xff5a10,emissiveIntensity:0}); add(GEO.cyl(0.22,0.12,16),lamp,[-2.15,1.3,0.95],SH,[Math.PI/2,0,0]); R.lamp.NE1=lamp;
+      const lever=add(GEO.box(0.5,0.25,0.7),M(0x3a3a3a),[-2.15,1.25,-0.3],ctl('SW1')); R.knobs.SW1=lever;
+      break; }
+    case 'dryer': {
+      const shellM=M(0x3d3150,{roughness:0.3}); walls(0.45,shellM); plateWithHoles(g,-7.15,-4.65,7.15,4.65,0.48,0.1,[],shellM,SH);
+      add(new THREE.CylinderGeometry(2.75,2.75,12.6,48,1,true),shellM,[0,2.85,-0.3],SH,[0,0,Math.PI/2]);
+      const rear=new THREE.Mesh(new THREE.CircleGeometry(2.7,40),M(0x222222,{side:THREE.DoubleSide})); rear.rotation.y=-Math.PI/2; rear.position.set(-6.3,2.85,-0.3); rear.userData=SH; g.add(rear); pickables.push(rear);
+      for(let k=-2;k<=2;k++){ add(GEO.box(0.05,0.08,4.8),M(0x555555),[-6.33,2.85+k*0.9,-0.3]); }
+      add(new THREE.CylinderGeometry(1.7,2.4,1.6,40,1,true),shellM,[7.0,2.85,-0.3],SH,[0,0,Math.PI/2]);
+      const heat=M(0x3a1a10,{emissive:0xff5a10,emissiveIntensity:0}); add(new THREE.CircleGeometry(1.5,32),heat,[7.75,2.85,-0.3],SH,[0,Math.PI/2,0]); R.heat.EH1=heat;
+      add(GEO.box(2.2,2.2,5.2),shellM,[-1.5,1.1,3.6]);
+      const sl=add(GEO.box(0.45,0.2,1.0),M(0xd8d8d8),[-1.5,2.3,3.2],ctl('SW1')); R.knobs.SW1=sl;
+      R.spin.M1={obj:fanBlades([-5.9,2.85,-0.3],1.6,'x',0x777777),axis:'x'};
+      break; }
+    case 'fan': {
+      const base=M(0xe9ecef,{roughness:0.35}); walls(1.3,base);
+      plateWithHoles(g,-7.15,-4.65,7.15,4.65,1.35,0.12,[[-4.75,-3.05,-2.85,-2.2]],base,SH);
+      add(GEO.cyl(0.3,4.0,16),base,[3.6,3.35,-1.5]);
+      add(GEO.cyl(0.9,1.6,24),base,[3.6,5.9,-2.1],SH,[Math.PI/2,0,0]);
+      for(const dz of [-0.85,0.15]){ const ring=new THREE.Mesh(new THREE.TorusGeometry(2.7,0.04,6,48),M(0xbfc5ca,{metalness:0.6})); ring.position.set(3.6,5.9,dz-1.0); ring.userData=SH; g.add(ring); pickables.push(ring); }
+      for(let k=0;k<12;k++){ const a=k*Math.PI/6; const sp=mesh(GEO.box(0.03,2.7,0.03),M(0xbfc5ca,{metalness:0.6})); sp.position.set(3.6+Math.cos(a)*1.35,5.9+Math.sin(a)*1.35,-0.85); sp.rotation.z=a-Math.PI/2; g.add(sp); }
+      R.spin.M1={obj:fanBlades([3.6,5.9,-1.35],2.4,'z',0x6da8ff),axis:'z'};
+      break; }
+    case 'aircon': {
+      const beige=M(0xe8e2d0,{roughness:0.5}); walls(6.4,beige);
+      plateWithHoles(g,-7.15,-4.65,7.15,4.65,6.45,0.12,[],beige,SH);
+      for(let k=0;k<13;k++) add(GEO.box(9.2,0.12,0.12),M(0xcfc8b4),[-1.9,1.2+k*0.38,4.72]);
+      add(GEO.box(2.8,4.6,0.12),M(0x3a3d40),[5.1,3.3,4.72]);
+      const mode=add(GEO.cyl(0.55,0.35,24),M(0x1a1a1a),[5.1,4.4,4.95],ctl('MS1'),[Math.PI/2,0,0]); R.knobs.MS1=mode;
+      add(GEO.box(0.08,0.4,0.05),M(0xffffff),[5.1,4.62,5.14]);
+      add(GEO.cyl(0.55,0.35,24),M(0x1a1a1a),[5.1,2.6,4.95],ctl('TH1'),[Math.PI/2,0,0]);
+      const tag=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.5),new THREE.MeshBasicMaterial({map:textTex('模式　　關 送風 冷氣','#3a3d40','#e6e6e6',512,96,40)})); tag.position.set(5.1,5.2,4.79); g.add(tag);
+      R.spin.FM1={obj:fanBlades([-1.9,3.4,3.9],2.6,'z',0x8a9399),axis:'z'};
+      break; }
+    case 'washer': {
+      const white=M(0xf5f6f7,{roughness:0.3}); walls(7.4,white);
+      plateWithHoles(g,-7.15,-4.65,7.15,4.65,7.45,0.12,[[-3.8,-2.9,2.2,3.3]],white,SH);
+      const tub=new THREE.Mesh(new THREE.CylinderGeometry(2.9,2.9,5.5,40,1,true),M(0x9aa3aa,{metalness:0.8,side:THREE.DoubleSide})); tub.position.set(-0.8,4.6,0.2); g.add(tub);
+      const water=mesh(GEO.cyl(2.85,0.05,40),M(0x5aa9ff,{transparent:true,opacity:0.7})); water.position.set(-0.8,2.0,0.2); water.visible=false; g.add(water); R.water=water;
+      const lidPivot=new THREE.Group(); lidPivot.position.set(-0.8,7.55,-3.0); g.add(lidPivot);
+      const lid=mesh(GEO.box(6.2,0.18,6.4),M(0xdfe6ea,{transparent:true,opacity:0.92}),ctl('LS1')); lid.position.set(0,0.1,3.2); lidPivot.add(lid); pickables.push(lid);
+      R.lid=lidPivot; R.lidRef='LS1';
+      add(GEO.box(13.8,1.6,1.4),white,[0,8.2,-3.7]);
+      const prog=add(GEO.cyl(0.6,0.4,24),M(0x2a5bd7),[3.5,8.2,-2.85],ctl('PG1'),[Math.PI/2,0,0]); R.knobs.PG1=prog;
+      add(GEO.box(0.08,0.45,0.05),M(0xffffff),[3.5,8.45,-2.62]);
+      const tag=new THREE.Mesh(new THREE.PlaneGeometry(5.2,0.6),new THREE.MeshBasicMaterial({map:textTex('停止　進水　洗衣　脫水','#f5f6f7','#555',512,64,34)})); tag.position.set(-1.2,8.3,-2.99); g.add(tag);
+      break; }
+  }
+  positionShell();
+}
+function positionShell(){
+  if(!shellGroup) return;
+  shellGroup.position.set(0,0,state.shellOpen?-12:0);
+  shellGroup.rotation.y=state.shellOpen?0.06:0;
+  for(const k in compParts){ const p=compParts[k]; if(p.spinObj&&state.B.byRef[k]&&state.B.byRef[k].type==='FANMOTOR') p.spinObj.visible=!!state.shellOpen; } // the real blades live on the fan head
+  syncShellControls();
+}
+function syncShellControls(){
+  if(!shellRefs) return;
+  const k=shellRefs.knobs;
+  if(k.MS1) k.MS1.rotation.y=-((state.ext.mode||0)-1)*0.9;
+  if(k.PG1) k.PG1.rotation.y=-((state.ext.prog||0)-1.5)*0.8;
+  if(k.SW1) k.SW1.position.x=(k.SW1.userData.x0??(k.SW1.userData.x0=k.SW1.position.x))+(state.sw.SW1?0.15:-0.15);
+  if(shellRefs.lid) shellRefs.lid.rotation.x=state.sw[shellRefs.lidRef]?0:-1.15;
+}
+function toggleShell(open){
+  if(open&&state.plugged){ toast('危險！插頭還插著。先拔掉插頭，才能拆開外殼。','bad'); return; }
+  state.shellOpen=open; positionShell(); click();
+  toast(open?'外殼拆下來了，放在後面。現在可以量裡面的零件。':'外殼裝回去了。'); update('shell');
+}
+let waterLevel=0, fillOn=false, drainOn=false;
 function applyAppVisuals(o){
   for(const c of state.B.comps){
     const p=compParts[c.ref]; if(!p) continue;
@@ -1885,9 +2198,22 @@ function applyAppVisuals(o){
     if(p.neon){ const on=!!o.lamp[c.ref]; p.neon.mat.emissiveIntensity=on?1.4:0; p.neon.glow.material.opacity=on?0.9:0; }
     if(p.spinObj) p.spinRate=(o.spin[c.ref]||0)*22;
     if(p.keys) p.keys.forEach((k,i)=>k.position.y=(state.ext.speed||0)===i?0.47:0.55);
-    if(o.hum[c.ref]&&!p.humming){ p.humming=true; toast(`${c.ref} 嗡——馬達有電，可是轉不起來。`,'bad'); }
+    if(p.knob2) p.knob2.rotation.y=-(((c.type==='MODE'?state.ext.mode:state.ext.prog)||0))*0.8;
+    if(o.hum[c.ref]&&!p.humming){ p.humming=true; toast(c.type==='COMP'?`${c.ref} 壓縮機「嗡——」，啟動不了；幾秒後過載保護器「喀」一聲跳開。`:`${c.ref} 嗡——馬達有電，可是轉不起來。`,'bad'); }
     if(!o.hum[c.ref]) p.humming=false;
   }
+  if(shellRefs){
+    for(const [ref,s] of Object.entries(shellRefs.spin)) s.rate=(o.spin[ref]||0)*22;
+    for(const [ref,m] of Object.entries(shellRefs.lamp)) m.emissiveIntensity=o.lamp[ref]?1.6:0;
+    for(const [ref,m] of Object.entries(shellRefs.heat)) m.emissiveIntensity=o.heat[ref]?1.2:0;
+    syncShellControls();
+  }
+  fillOn=!!o.valve.IV1; drainOn=!!o.valve.DV1;
+}
+function stepShell(dt){
+  if(!shellRefs) return;
+  for(const s of Object.values(shellRefs.spin)) if(s.rate) s.obj.rotateY(s.rate*dt);
+  if(shellRefs.water){ waterLevel=Math.max(0,Math.min(1,waterLevel+(fillOn?0.08:0)*dt-(drainOn?0.15:0)*dt)); shellRefs.water.visible=waterLevel>0.02; shellRefs.water.position.y=1.9+waterLevel*4.6; }
 }
 const FLIP_H=2.2;
 function applyFlip(){
@@ -1921,6 +2247,7 @@ function buildBoard(){
     boardGroup.add(pl); pickables.push(pl);
   }
   for(const c of B.comps){ const p=APP.has(c.type)?buildAppComp(c):buildComp(c); compParts[c.ref]=p; boardGroup.add(p.group); }
+  buildShell(B);
   applyFlip();
   buildPowerSource();
 }
@@ -2136,6 +2463,14 @@ function computeReading(S){
     case 'CAP': {
       const a=state.red.net, b=state.black.net;
       if(a===b){ rd.text='0.000'; rd.unit='nF'; return rd; }
+      for(const d of state.B.comps.filter(k=>k.caps)) for(const [key,val] of Object.entries(d.caps)){ // dual run capacitor: C–HERM and C–FAN
+        const [i,j]=key.split('-').map(Number), na=d.pins[i-1].net, nb=d.pins[j-1].net;
+        if(!((na===a&&nb===b)||(na===b&&nb===a))) continue;
+        if(hasFault(state,d.ref,'open')){ rd.text='0.000'; rd.unit='nF'; return rd; }
+        if(hasFault(state,d.ref,'short')&&key==='1-2'){ rd.text=' 0.L'; rd.unit='µF'; rd.ol=true; return rd; }
+        let uf=val; if((key==='1-2'&&hasFault(state,d.ref,'weak_herm'))||(key==='1-3'&&hasFault(state,d.ref,'weak_fan'))) uf*=0.1;
+        rd.v=uf; rd.text=uf<10?uf.toFixed(3):uf.toFixed(2); rd.unit='µF'; return rd;
+      }
       const c=state.B.comps.find(k=>kindOf(k)==='C'&&k.pins.length===2&&new Set(k.pins.map(p=>p.net)).has(a)&&new Set(k.pins.map(p=>p.net)).has(b));
       if(!c) return OL('µF');
       if(hasFault(state,c.ref,'short')){ rd.text=' 0.L'; rd.unit='µF'; rd.ol=true; return rd; }
@@ -2237,6 +2572,7 @@ function endLabel(key){
 }
 function describe(u){
   const B=state.B;
+  if(u.kind==='shell') return state.shellOpen?'外殼（已拆下）：點一下裝回去':'外殼：點一下拆開（要先拔掉插頭）';
   if(u.kind==='wire') return `電線（${(B.def.sch&&B.def.sch.names[B.segMap[u.seg].net])||B.segMap[u.seg].net}）：外皮絕緣，探棒要碰兩端的金屬端子`;
   if(u.kind==='cord') return '電源線外皮：裡面的芯線看不到，要從插頭和端子兩端量';
   if(u.kind==='trace'){ const s=B.segMap[u.seg]; const side=s.layer==='B'?'背面':'正面'; return state.showFlow?`${side}銅箔走線 · 電流 ${fmtCurrent(segI[u.seg]||0)}`:`${side}銅箔走線（點在哪一側就量到哪一側）`; }
@@ -2276,8 +2612,9 @@ function handleClick(cx,cy,button){
     else toast('烙鐵：請點零件的「腳」或「焊點」來拆焊／補焊。');
     return;
   }
+  if(u.kind==='shell'){ toggleShell(!state.shellOpen); return; }
   if(u.kind==='wire'||u.kind==='cord'){ toast('電線外皮是絕緣的，探棒要碰端子、插頭腳或插座孔。'); return; }
-  if(u.kind==='body'){ inspect(u.ref); const c=state.B.byRef[u.ref]; if(c.type==='SW'||c.type==='PB'||c.type==='ROCKER') toggleSwitch(c.ref); if(c.type==='SPEED') setExt('speed',((state.ext.speed||0)+1)%4); return; }
+  if(u.kind==='body'){ inspect(u.ref); const c=state.B.byRef[u.ref]; if(c.type==='SW'||c.type==='PB'||c.type==='ROCKER'||c.type==='LIDSW') toggleSwitch(c.ref); if(c.type==='SPEED') setExt('speed',((state.ext.speed||0)+1)%4); if(c.type==='MODE') setExt('mode',((state.ext.mode||0)+1)%3); if(c.type==='PROG') setExt('prog',((state.ext.prog||0)+1)%4); return; }
   if(PROBE_KINDS.includes(u.kind)){ const which=button===2?'black':state.selProbe; placeProbe(which,makeTarget(u,h.point)); }
 }
 let down=null;
@@ -2302,8 +2639,8 @@ function doHover(){
 }
 
 function setMode(id){ if(state.mode===id) return; state.mode=id; const md=MODES.find(m=>m.id===id); dialTarget=deg(md.a-90); ensureAudio(); click(); update('mode'); }
-function setPower(on){ state.plugged=on; const app=!!state.B.def.appliance; buildPowerSource(); if(app||(state.B.byRef.J1&&state.B.byRef.J1.type==='HDR')) buildBoard(); update('power'); toast(app?(on?'插頭已插上插座（110V 通電中，小心！）':'插頭已拔掉'):(on?'電源已接上':'電源已拔除（斷電）'), on?'':'ok'); }
-function toggleSwitch(ref){ state.sw[ref]=!state.sw[ref]; const p=compParts[ref]; if(p.knobRock) p.knob.rotation.z=state.sw[ref]?-0.18:0.18; else if(p.knob) p.knob.position.x=state.sw[ref]?0.12:-0.12; if(p.btn) p.btn.position.y=state.sw[ref]?0.25:0.32; click(); update('switch'); }
+function setPower(on){ if(on&&state.B.def.appliance&&state.shellOpen) toast('注意：外殼拆開時插電，裸露的端子都帶 '+state.B.def.power.volt+'V，手不要碰！','bad'); state.plugged=on; const app=!!state.B.def.appliance; buildPowerSource(); if(app||(state.B.byRef.J1&&state.B.byRef.J1.type==='HDR')) buildBoard(); update('power'); toast(app?(on?'插頭已插上插座（110V 通電中，小心！）':'插頭已拔掉'):(on?'電源已接上':'電源已拔除（斷電）'), on?'':'ok'); }
+function toggleSwitch(ref){ state.sw[ref]=!state.sw[ref]; if(ref==='LS1'&&state.B.byRef.LS1.type==='LIDSW') toast(state.sw[ref]?'上蓋蓋上了（安全開關接通）':'上蓋打開了（安全開關斷開）'); const p=compParts[ref]; if(p.knobRock) p.knob.rotation.z=state.sw[ref]?-0.18:0.18; else if(p.knobLever) p.knob.rotation.z=state.sw[ref]?-0.6:0.1; else if(p.knob) p.knob.position.x=state.sw[ref]?0.12:-0.12; if(p.btn) p.btn.position.y=state.sw[ref]?0.25:0.32; click(); update('switch'); }
 function setFlip(v){
   state.flipped=v; state.red=null; state.black=null; placeProbeMesh('red'); placeProbeMesh('black');
   applyFlip(); buildPowerSource(); click(); update('flip'); hlKey=''; set3DHighlight(schPinned&&schPinned.ref,schPinned&&schPinned.net);
@@ -2369,6 +2706,17 @@ function inspect(ref){
     case 'CAPAC': t=`${ref}：${c.val}。量之前先放電！用電容檔 ⊣⊢ 量，比標示值少 20% 以上就該換。電容衰退時，風扇只會嗡嗡叫、用手撥才轉。`; break;
     case 'SPEED': t=`${ref}：${c.val}，目前 ${state.ext.speed||0} 段。點一下切換。每一段把火線接到馬達不同的抽頭。`; break;
     case 'BREAKER': t=`${ref}：${c.val}。電流太大時會跳脫（按鈕彈起來），按回去可以復歸；壞掉時一直不通。`; break;
+    case 'MODE': t=`${ref}：${c.val}，目前「${['關','送風','冷氣'][state.ext.mode||0]}」。點一下切換。送風只接通風扇；冷氣同時接通風扇和壓縮機（經過溫控器）。`; break;
+    case 'PROG': t=`${ref}：${c.val}，目前「${['停止','進水','洗衣','脫水'][state.ext.prog||0]}」。點一下切換。每一段把火線送到不同的負載。`; break;
+    case 'OLP': t=`${ref}：${c.val}。貼在壓縮機外殼上，電流太大或太熱時跳開，冷卻後自動恢復。平常量應該導通。`; break;
+    case 'COMP': t=`${ref}：${c.val}。上面三個端子 C（共同）、S（啟動）、R（運轉）。C–R 最小、C–S 中間、S–R 最大且等於前兩個相加。任何端子對外殼導通都代表線圈接地，不能再用。`; break;
+    case 'PSC3': t=`${ref}：${c.val}。COM–RUN 主線圈約 60Ω、COM–AUX 副線圈約 90Ω，副線圈接雙聯電容的 FAN 端。`; break;
+    case 'DUALCAP': t=`${ref}：${c.val}。三個端子：C 共同、HERM 接壓縮機（35µF）、FAN 接風扇（5µF）。用電容檔分別量 C–HERM 與 C–FAN。外殼鼓起或漏油就是壞了。`; break;
+    case 'LIDSW': t=`${ref}：${c.val}，目前上蓋${state.sw[ref]?'蓋著（應導通）':'打開（斷開）'}。點一下可以開關上蓋。保護人的零件，絕對不能短路跳過。`; break;
+    case 'PSW': t=`${ref}：${c.val}。用空氣管感應桶內水位；水還沒滿時導通，讓進水閥打開。`; break;
+    case 'VALVE': t=`${ref}：${c.val}。一顆線圈，通電時把閥門吸開（${c.act}）。用電阻檔量約 ${fmtOhm(c.r)}；OL 就是線圈燒斷。`; break;
+    case 'WMOTOR': t=`${ref}：${c.val}。兩組相同的線圈（COM–CW、COM–CCW 各約 25Ω），中間跨一顆馬達電容；火線接哪一邊就往哪邊轉。`; break;
+    case 'EARTH': t=`${ref}：接地螺絲。綠／黃色的接地線鎖在金屬機殼上，漏電時讓電流流到地、讓漏電斷路器跳脫。`; break;
   }
   document.getElementById('infoText').textContent=t; document.getElementById('infoChips').innerHTML=chips;
 }
@@ -2389,7 +2737,7 @@ $('#btnTop').onclick=()=>setCam(CAM_TOP);
 $('#btnFlow').onclick=()=>{ state.showFlow=!state.showFlow; refreshHud();
   if(state.showFlow) toast('黃色箭頭是電流方向（從電源 + 流向 −），跑得越快電流越大。滑鼠移到走線上可看電流值。'); };
 $('#btnLevels').onclick=()=>showLevelSelect();
-$('#btnHelp').onclick=()=>showModal(`<h2>操作說明</h2>${OPS}<h3>檔位</h3><ul><li><b>V⎓</b> 直流電壓（通電量，並聯）</li><li><b>V~</b> 交流電壓（量家電的 110V 插座）</li><li><b>Ω</b> 電阻（斷電量）</li><li><b>·)))</b> 通路，低於 40Ω 會嗶（斷電量）</li><li><b>➝|</b> 二極體順向壓降（斷電量）</li><li><b>⊣⊢</b> 電容量（斷電、先放電再量）</li><li><b>mA</b> 電流：要把電路斷開、讓電流「穿過」電表，不能跨在電源上</li></ul><h3>工具</h3><ul><li><b>烙鐵</b>：點零件的腳或焊點可拆焊，讓那隻腳離開焊盤；再點一次補焊。</li><li><b>顯示電流</b>：走線上的黃色箭頭表示電流方向（傳統電流，從 + 流向 −），跑得越快電流越大。</li><li><b>翻到背面</b>：把板子翻過來，看背面走線與穿孔零件的焊點。</li><li><b>電路圖</b>：左側面板的按鈕，會在 3D 板子旁邊並排打開。游標移到電路圖的零件或線上，板子會標出位置（零件畫框加箭頭、整條線發亮）；點一下零件會飛過去。反過來，在板子上移動游標，電路圖也會標出對應的符號；紅黑探棒的位置也會顯示在電路圖上，點一下標記，鏡頭就會飛到板子上的探棒位置並閃一下。電路圖標題列的「定位：開／關」可以關掉這些對照標示和鏡頭移動。電路圖可以用滾輪或 ＋／− 縮放、拖曳平移、雙擊放大，「適合」回到整張；標題列可以拖曳移動，左邊、下方邊緣和下方兩個角可以拉大縮小面板。</li></ul><div class="modal-btns"><button class="primary" id="mOk">知道了</button></div>`,()=>{ $('#mOk').onclick=closeModal; });
+$('#btnHelp').onclick=()=>showModal(`<h2>操作說明</h2>${OPS}<h3>檔位</h3><ul><li><b>V⎓</b> 直流電壓（通電量，並聯）</li><li><b>V~</b> 交流電壓（量家電的 110V 插座）</li><li><b>Ω</b> 電阻（斷電量）</li><li><b>·)))</b> 通路，低於 40Ω 會嗶（斷電量）</li><li><b>➝|</b> 二極體順向壓降（斷電量）</li><li><b>⊣⊢</b> 電容量（斷電、先放電再量）</li><li><b>mA</b> 電流：要把電路斷開、讓電流「穿過」電表，不能跨在電源上</li></ul><h3>工具</h3><ul><li><b>烙鐵</b>：點零件的腳或焊點可拆焊，讓那隻腳離開焊盤；再點一次補焊。</li><li><b>顯示電流</b>：走線上的黃色箭頭表示電流方向（傳統電流，從 + 流向 −），跑得越快電流越大。</li><li><b>翻到背面</b>：把板子翻過來，看背面走線與穿孔零件的焊點。</li><li><b>家電外殼</b>：點外殼（或下方「外殼」按鈕）拆開／裝回。插頭插著時拆不開。冷氣機的模式旋鈕、洗衣機的程式旋鈕與上蓋，裝著外殼時也能直接點。</li><li><b>電路圖</b>：左側面板的按鈕，會在 3D 板子旁邊並排打開。游標移到電路圖的零件或線上，板子會標出位置（零件畫框加箭頭、整條線發亮）；點一下零件會飛過去。反過來，在板子上移動游標，電路圖也會標出對應的符號；紅黑探棒的位置也會顯示在電路圖上，點一下標記，鏡頭就會飛到板子上的探棒位置並閃一下。電路圖標題列的「定位：開／關」可以關掉這些對照標示和鏡頭移動。電路圖可以用滾輪或 ＋／− 縮放、拖曳平移、雙擊放大，「適合」回到整張；標題列可以拖曳移動，左邊、下方邊緣和下方兩個角可以拉大縮小面板。</li></ul><div class="modal-btns"><button class="primary" id="mOk">知道了</button></div>`,()=>{ $('#mOk').onclick=closeModal; });
 $('#btnLesson').onclick=()=>showLesson(false);
 $('#btnSch').onclick=()=>openSchPanel(schPanel.hidden);
 $('#btnHint').onclick=()=>{
@@ -2414,6 +2762,9 @@ function refreshHud(){
   if(ctl.includes('IN')){ const v=state.ext.IN||'HIGH'; const next={HIGH:'LOW',LOW:'FLOAT',FLOAT:'HIGH'}[v];
     btn(`IN：${v==='FLOAT'?'懸空':v}`,v==='LOW',()=>setExt('IN',next),'Arduino 送到 IN 腳的訊號（點一下切換 HIGH → LOW → 懸空）'); }
   if(ctl.includes('light')){ const d=state.ext.light==='dark'; btn(`環境光：${d?'遮住':'明亮'}`,!d,()=>setExt('light',d?'bright':'dark'),'切換光敏電阻照到的光'); }
+  if(state.B.def.appliance) btn(state.shellOpen?'外殼：已拆開':'外殼：已裝上',state.shellOpen,()=>toggleShell(!state.shellOpen),'拆開或裝回家電外殼（要先拔插頭）');
+  if(ctl.includes('mode')){ const m=state.ext.mode||0; btn(`模式：${['關','送風','冷氣'][m]}`,m>0,()=>setExt('mode',(m+1)%3),'點一下切換 關 → 送風 → 冷氣'); }
+  if(ctl.includes('prog')){ const p=state.ext.prog||0; btn(`程式：${['停止','進水','洗衣','脫水'][p]}`,p>0,()=>setExt('prog',(p+1)%4),'點一下切換 停止 → 進水 → 洗衣 → 脫水'); }
   if(ctl.includes('speed')){ const s=state.ext.speed||0; btn(`段速：${s}`,s>0,()=>setExt('speed',(s+1)%4),'點一下切換 0（關）→ 1 → 2 → 3'); }
   if(ctl.includes('pot')) state.B.comps.filter(c=>c.type==='POT').forEach(c=>{ btn(`${c.ref} ↺`,false,()=>turnPot(c.ref,-0.03),'逆時針轉可調電阻'); btn(`${c.ref} ↻`,false,()=>turnPot(c.ref,0.03),'順時針轉可調電阻'); });
   if(!state.B.def.appliance) btn(state.flipped?'翻回正面':'翻到背面',state.flipped,()=>setFlip(!state.flipped),'把板子翻過來看背面');
@@ -2423,7 +2774,7 @@ function toast(msg,kind=''){ const el=document.createElement('div'); el.classNam
 function penalty(n,msg){ state.score=Math.max(10,state.score-n); $('#score').textContent=state.score; if(msg) toast(`${msg}（−${n} 分）`,'bad'); }
 
 function curTask(){ return state.level&&state.level.tasks[state.taskIdx]; }
-function ctx(){ return { mode:state.mode, plugged:state.plugged, sw:state.sw, lifted:state.lifted, red:state.red, black:state.black, read:state.read||{}, ext:state.ext, flipped:state.flipped }; }
+function ctx(){ return { mode:state.mode, plugged:state.plugged, sw:state.sw, lifted:state.lifted, red:state.red, black:state.black, read:state.read||{}, ext:state.ext, flipped:state.flipped, shellOpen:state.shellOpen }; }
 function checkTasks(){
   if(state.done) return;
   let guard=0;
@@ -2543,8 +2894,8 @@ function showLevelSelect(first){
 
 function resetState(boardId){
   state.B=makeRuntimeBoard(boardId);
-  state.lifted=new Set(); state.sw={}; state.B.comps.forEach(c=>{ if(c.type==='SW'||c.type==='ROCKER') state.sw[c.ref]=true; if(c.type==='PB') state.sw[c.ref]=false; });
-  state.ext={}; if((state.B.def.controls||[]).includes('IN')) state.ext.IN='HIGH'; if((state.B.def.controls||[]).includes('light')) state.ext.light='bright'; if((state.B.def.controls||[]).includes('speed')) state.ext.speed=3; state.liveInsideWarned=false;
+  state.lifted=new Set(); state.sw={}; state.B.comps.forEach(c=>{ if(c.type==='SW'||c.type==='ROCKER'||c.type==='LIDSW') state.sw[c.ref]=true; if(c.type==='PB') state.sw[c.ref]=false; });
+  state.ext={}; if((state.B.def.controls||[]).includes('IN')) state.ext.IN='HIGH'; if((state.B.def.controls||[]).includes('light')) state.ext.light='bright'; if((state.B.def.controls||[]).includes('speed')) state.ext.speed=3; if((state.B.def.controls||[]).includes('mode')) state.ext.mode=2; if((state.B.def.controls||[]).includes('prog')) state.ext.prog=1; state.liveInsideWarned=false; state.shellOpen=false; waterLevel=0;
   state.pot={...(state.B.def.pot||{})}; state.relay={}; state.flipped=false;
   state.plugged=true; state.mode='OFF'; state.red=null; state.black=null; state.meterFuse=false; state.tool='probe'; state.selProbe='red';
   state.taskIdx=0; state.score=100; state.hintIdx=0; state.ohmPenalty=false; state.done=false; state.measCount=0;
@@ -2578,7 +2929,7 @@ function startChallenge(){
   const diag=fault.k==='trace'?{seg:fault.seg}:{ref:fault.ref,types:FAULT_TYPES[fault.k]};
   state.B=B;
   const where=fault.k==='trace'?`走線 ${(B.def.sch&&B.def.sch.names[B.segMap[fault.seg].net])||B.segMap[fault.seg].net}：${endLabel(B.segMap[fault.seg].a)} ↔ ${endLabel(B.segMap[fault.seg].b)}${B.segMap[fault.seg].layer==='B'?'（背面）':''}`:`${fault.ref}${fault.pin?' 腳'+fault.pin:''}`;
-  const kindName={open:'開路',short:'短路',cold:'冷焊',rev:'極性裝反',be_open:'B-E 接面開路',ce_short:'C-E 短路',dead:'內部損壞',swfail:'接點不良',trace:B.def.appliance?'電線斷線':'走線斷裂',weak:'容量衰退',aux_open:'副線圈斷線',wiper:'中心腳接觸不良',opto_open:'內部 LED 開路',coil_open:'線圈斷線',nojumper:'跳線帽遺失'}[fault.k];
+  const kindName={open:'開路',short:'短路',cold:'冷焊',rev:'極性裝反',be_open:'B-E 接面開路',ce_short:'C-E 短路',dead:'內部損壞',swfail:'接點不良',trace:B.def.appliance?'電線斷線':'走線斷裂',weak:'容量衰退',aux_open:'副線圈斷線',weak_herm:'雙聯電容壓縮機端衰退',weak_fan:'雙聯電容風扇端衰退',start_open:'啟動線圈斷線',wiper:'中心腳接觸不良',opto_open:'內部 LED 開路',coil_open:'線圈斷線',nojumper:'跳線帽遺失'}[fault.k];
   state.level={ ...CHALLENGE, board:boardId, symptom:'客戶描述：'+sym.join(' '), tasks:[{t:'找出故障，然後提交診斷。', diag}],
     hints:['先打開電路圖，找出不正常的那條路徑。通電，黑棒放 GND，沿著路徑量電壓。','電壓突然掉到 0（或該掉沒掉）的地方，前一個元件或連線最可疑。記得背面也有走線。',`故障在 ${fault.k==='trace'?'某段走線':fault.ref} 附近。`], reveal:`答案：${where}（${kindName}）。` };
   resetState(boardId); state.faults=[fault];
@@ -2589,7 +2940,7 @@ function startChallenge(){
 function symptomsFor(boardId,faults){
   const B=makeRuntimeBoard(boardId); const out=[];
   for(const sc of B.def.scen){
-    const sw={}; B.comps.forEach(c=>{ if(c.type==='SW'||c.type==='ROCKER') sw[c.ref]=true; if(c.type==='PB') sw[c.ref]=false; }); Object.assign(sw,sc.sw||{});
+    const sw={}; B.comps.forEach(c=>{ if(c.type==='SW'||c.type==='ROCKER'||c.type==='LIDSW') sw[c.ref]=true; if(c.type==='PB') sw[c.ref]=false; }); Object.assign(sw,sc.sw||{});
     const nom=simulate(B,[],sw,sc.ext), bad=simulate(B,faults,sw,sc.ext);
     for(const c of B.comps) if(kindOf(c)==='LED'){
       const a=nom.leds[c.ref]||0, b=bad.leds[c.ref]||0, on1=a>1e-3, on2=b>1e-3;
@@ -2601,10 +2952,11 @@ function symptomsFor(boardId,faults){
     if(sc===B.def.scen[0]) for(const [k,lab] of (B.def.watch||[])){ const a=nom.tps[k], b=bad.tps[k]; if(Math.abs(a-b)>0.4) out.push(`${lab}應該約 ${a.toFixed(1)}V，客戶量到 ${b.toFixed(1)}V。`); }
     if(nom.obs&&bad.obs){ const on=nom.obs, ob=bad.obs;
       for(const c of B.comps){ const r=c.ref, nmx=TYPE_NAME[c.type];
-        if(on.heat[r]&&!ob.heat[r]) out.push(`打開開關後，${nmx}（${r}）不會熱。`);
-        if(on.lamp[r]&&!ob.lamp[r]) out.push(`${r} 指示燈不亮。`); else if(!on.lamp[r]&&ob.lamp[r]) out.push(`${r} 指示燈不該亮卻亮著。`);
-        if(on.spin[r]&&!ob.spin[r]) out.push(ob.hum[r]?'只聽到「嗡嗡」聲，扇葉不轉；用手撥一下才會轉。':`${nmx}（${r}）不會轉。`);
-        if(on.live[r]&&!ob.live[r]) out.push(`插座 ${r} 沒有電。`); } }
+        if(on.heat[r]&&!ob.heat[r]) out.push(sc.label+`打開開關後，${nmx}（${r}）不會熱。`);
+        if(on.lamp[r]&&!ob.lamp[r]) out.push(sc.label+`${r} 指示燈不亮。`); else if(!on.lamp[r]&&ob.lamp[r]) out.push(sc.label+`${r} 指示燈不該亮卻亮著。`);
+        if(on.spin[r]&&!ob.spin[r]) out.push(sc.label+(c.type==='COMP'?(ob.hum[r]?'壓縮機只會「嗡——」、啟動不了，幾秒後「喀」一聲停掉，吹出來的不是冷風。':'壓縮機完全沒有動作，吹出來的不是冷風。'):c.type==='WMOTOR'?(ob.hum[r]?'洗衣桶只會嗡嗡響、不會轉。':'洗衣桶不會轉。'):ob.hum[r]?'只聽到「嗡嗡」聲，扇葉不轉；用手撥一下才會轉。':`${nmx}（${r}）不會轉。`));
+        if(on.valve&&on.valve[r]&&!ob.valve[r]) out.push(sc.label+`不會${c.act||'動作'}。`);
+        if(on.live[r]&&!ob.live[r]) out.push(sc.label+`插座 ${r} 沒有電。`); } }
     for(const c of B.comps) if(c.type==='RELAY'&&!!nom.relay[c.ref]!==!!bad.relay[c.ref])
       out.push(`${sc.label}繼電器${nom.relay[c.ref]?'應該「喀」一聲吸合，但是沒有動作':'不該吸合，卻一直吸著'}。`);
     if(sc===B.def.scen[0]) for(const c of B.comps) if(c.type==='TP'&&c.val!=='GND'){
@@ -2653,6 +3005,15 @@ function schSymbol(c){
     case 'DCMOTOR': return {pins:[[0,-34],[0,34]], d:'<circle cx="0" cy="0" r="17"/><text x="0" y="5" class="rf" text-anchor="middle">M</text><path d="M0 -34V-17M0 17V34"/><text x="6" y="-22" class="pm">+</text>'};
     case 'FANMOTOR': return {pins:[[-62,0],[-30,-40],[0,-40],[30,-40],[62,0]], d:'<rect x="-50" y="-24" width="100" height="48"/><circle cx="0" cy="0" r="14"/><text x="0" y="5" class="rf" text-anchor="middle">M</text><path d="M-62 0H-50M50 0H62M-30 -40V-24M0 -40V-24M30 -40V-24"/><text x="-46" y="-8" class="pn">COM</text><text x="46" y="-8" class="pn" text-anchor="end">AUX</text><text x="-30" y="-14" class="pn" text-anchor="middle">H</text><text x="0" y="-14" class="pn" text-anchor="middle">M</text><text x="30" y="-14" class="pn" text-anchor="middle">L</text>'};
     case 'SPEED': return {pins:[[-56,0],[56,-18],[56,0],[56,18]], d:'<rect x="-40" y="-30" width="80" height="60"/><path d="M-56 0H-20M-20 0L20 -16M20 -18H56M20 0H56M20 18H56"/><circle cx="-20" cy="0" r="2.5"/><text x="30" y="-22" class="pn">1</text><text x="30" y="-4" class="pn">2</text><text x="30" y="14" class="pn">3</text>'};
+    case 'MODE': return {pins:[[-56,0],[56,-12],[56,12]], d:'<rect x="-40" y="-26" width="80" height="52"/><path d="M-56 0H-20M-20 0L20 -10M20 -12H56M20 12H56"/><circle cx="-20" cy="0" r="2.5"/><text x="24" y="-16" class="pn">送風</text><text x="24" y="26" class="pn">冷氣</text>'};
+    case 'PROG': return {pins:[[-56,0],[56,-18],[56,0],[56,18]], d:'<rect x="-40" y="-30" width="80" height="60"/><path d="M-56 0H-20M-20 0L20 -16M20 -18H56M20 0H56M20 18H56"/><circle cx="-20" cy="0" r="2.5"/><text x="22" y="-22" class="pn">進水</text><text x="22" y="-4" class="pn">洗衣</text><text x="22" y="14" class="pn">脫水</text>'};
+    case 'OLP': return {pins:two, d:'<path d="M-30 0H-12M12 0H30M-12 0L12 -4"/><circle cx="-12" cy="0" r="2.5"/><circle cx="12" cy="0" r="2.5"/><text x="0" y="-12" class="pm" text-anchor="middle">OL</text>'};
+    case 'PSW': return {pins:two, d:'<path d="M-30 0H-12M12 0H30M-12 0L12 -4"/><circle cx="-12" cy="0" r="2.5"/><circle cx="12" cy="0" r="2.5"/><text x="0" y="-12" class="pn" text-anchor="middle">水位</text>'};
+    case 'LIDSW': return {pins:two, d:'<path d="M-30 0H-12M12 0H30M-12 0L12 -4"/><circle cx="-12" cy="0" r="2.5"/><circle cx="12" cy="0" r="2.5"/><text x="0" y="-12" class="pn" text-anchor="middle">上蓋</text>'};
+    case 'VALVE': return {pins:two, d:'<path d="M-30 0H-14M14 0H30"/><rect x="-14" y="-9" width="28" height="18"/><path d="M-14 -9L14 9"/>'};
+    case 'COMP': return {pins:[[0,40],[40,-14],[-40,-14]], d:'<circle cx="0" cy="0" r="24"/><text x="0" y="5" class="rf" text-anchor="middle">壓縮機</text><path d="M0 24V40M24 -10L40 -14M-24 -10L-40 -14"/><text x="6" y="36" class="pn">C</text><text x="34" y="-20" class="pn">S</text><text x="-38" y="-20" class="pn">R</text>'};
+    case 'PSC3': case 'WMOTOR': return {pins:[[0,40],[-40,-14],[40,-14]], d:'<circle cx="0" cy="0" r="22"/><text x="0" y="5" class="rf" text-anchor="middle">M</text><path d="M0 22V40M-21 -8L-40 -14M21 -8L40 -14"/>'+(c.type==='PSC3'?'<text x="6" y="36" class="pn">COM</text><text x="-44" y="-20" class="pn">RUN</text><text x="30" y="-20" class="pn">AUX</text>':'<text x="6" y="36" class="pn">COM</text><text x="-44" y="-20" class="pn">CW</text><text x="30" y="-20" class="pn">CCW</text>')};
+    case 'DUALCAP': return {pins:[[0,36],[-36,-20],[36,-20]], d:'<path d="M0 36V8M-8 8H8M-8 2H8M-36 -20H-14V-4H-8M36 -20H14V-4H8"/><path d="M-14 -4H-4M14 -4H4"/><rect x="-26" y="-14" width="52" height="30" stroke-dasharray="3 3"/><text x="-34" y="-26" class="pn">HERM</text><text x="22" y="-26" class="pn">FAN</text><text x="6" y="32" class="pn">C</text>'};
     case 'TP': return {pins:[[0,10]], d:'<circle cx="0" cy="0" r="6"/>'};
   }
   return null;
@@ -2665,7 +3026,7 @@ function schematicSVG(B){
   let body='', labels='';
   const pinPos={};
   const rot=(x,y,a)=>{ const r=deg(a), c=Math.cos(r), s=Math.sin(r); return [Math.round(x*c-y*s), Math.round(x*s+y*c)]; };
-  const HIT={ FANMOTOR:[140,100], SPEED:[100,70], BRIDGE:[80,80], PLATE:[60,50], COIL:[110,56], DCMOTOR:[44,76], U:[100,70], U317:[100,70], SOT223:[100,70], SOIC8:[100,90], DIP4:[100,70], RELAY:[120,90], Q:[60,70], SOT23:[60,70], POT:[64,50], TP:[24,24] };
+  const HIT={ COMP:[90,90], PSC3:[90,90], WMOTOR:[90,90], DUALCAP:[80,80], MODE:[100,64], PROG:[100,70], FANMOTOR:[140,100], SPEED:[100,70], BRIDGE:[80,80], PLATE:[60,50], COIL:[110,56], DCMOTOR:[44,76], U:[100,70], U317:[100,70], SOT223:[100,70], SOIC8:[100,90], DIP4:[100,70], RELAY:[120,90], Q:[60,70], SOT23:[60,70], POT:[64,50], TP:[24,24] };
   for(const c of B.comps){
     const at=S.at[c.ref]; if(!at) continue;
     const [x,y,a]=at;
@@ -2949,6 +3310,7 @@ renderer.setAnimationLoop(()=>{
   const dt=Math.min(flowClock.getDelta(),0.1); updateFlow(dt); stepCamAnim(dt); stepProbeFlash(dt);
   if(hlArrow.visible) hlArrow.position.y=hlArrowY+Math.sin(performance.now()/180)*0.12;
   for(const k in compParts){ const p=compParts[k]; if(p.spinObj&&p.spinRate) p.spinObj.rotation.y+=p.spinRate*dt; }
+  stepShell(dt);
   renderer.render(scene,camera);
 });
 
