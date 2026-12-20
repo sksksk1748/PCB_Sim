@@ -406,11 +406,12 @@ def build_shell_washer():
     export('shell_washer')
 
 
-for fn in (build_multimeter, build_knob, build_probe, build_outlet, build_plug,
-           build_shell_strip, build_shell_kettle, build_shell_dryer, build_shell_fan, build_shell_aircon, build_shell_washer):
-    try:
-        fn()
-    except Exception as e:
-        import traceback
-        print('FAILED', fn.__name__, e)
-        traceback.print_exc()
+if __name__ == '__main__':  # importable by build_parts.py for its helpers
+    for fn in (build_multimeter, build_knob, build_probe, build_outlet, build_plug,
+               build_shell_strip, build_shell_kettle, build_shell_dryer, build_shell_fan, build_shell_aircon, build_shell_washer):
+        try:
+            fn()
+        except Exception as e:
+            import traceback
+            print('FAILED', fn.__name__, e)
+            traceback.print_exc()

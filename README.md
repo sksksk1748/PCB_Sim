@@ -52,12 +52,13 @@
 
 ## 3D 模型（Blender）
 
-三用電表、旋鈕、探棒、牆壁插座、插頭和 6 台家電的外殼是用 Blender 做的，放在 `models/*.glb`，遊戲啟動後會自動載入；載入失敗或直接用 `file://` 打開時，會改用程式內建的簡化形狀。
+三用電表、旋鈕、探棒、牆壁插座、插頭、6 台家電的外殼，以及電路板零件（電阻、二極體、LED、電容、開關、IC、繼電器、端子台等）和家電內部零件（馬達、壓縮機、溫控器、電容、開關等）都是用 Blender 做的，放在 `models/*.glb`，遊戲啟動後會自動載入；載入失敗或直接用 `file://` 打開時，會改用程式內建的簡化形狀。零件的接腳、焊點、會動或會亮的部分和印字仍由程式畫，所以量測和操作都不受影響。
 
-模型由 `blender/build_models.py` 產生，修改後重新輸出：
+外殼、電表等由 `blender/build_models.py` 產生，零件由 `blender/build_parts.py` 產生（全部放在 `models/parts.glb`），修改後重新輸出：
 
 ```
 blender --background --factory-startup --python blender/build_models.py -- models
+blender --background --factory-startup --python blender/build_parts.py -- models
 ```
 
 `blender/preview.py` 可以把每個模型渲染成預覽圖，方便檢查形狀。
