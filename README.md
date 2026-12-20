@@ -52,13 +52,26 @@
 
 ## 3D 模型（Blender）
 
-三用電表、旋鈕、探棒、牆壁插座、插頭、6 台家電的外殼，以及電路板零件（電阻、二極體、LED、電容、開關、IC、繼電器、端子台等）和家電內部零件（馬達、壓縮機、溫控器、電容、開關等）都是用 Blender 做的，放在 `models/*.glb`，遊戲啟動後會自動載入；載入失敗或直接用 `file://` 打開時，會改用程式內建的簡化形狀。零件的接腳、焊點、會動或會亮的部分和印字仍由程式畫，所以量測和操作都不受影響。
+畫面上的實體物件都是用 Blender 做的，放在 `models/*.glb`，遊戲啟動後會自動載入：
 
-外殼、電表等由 `blender/build_models.py` 產生，零件由 `blender/build_parts.py` 產生（全部放在 `models/parts.glb`），修改後重新輸出：
+- **電表與探棒**：三用電表、旋鈕、紅黑探棒。
+- **工作台**：木頭工作桌、防靜電墊和接地線、焊台、烙鐵和烙鐵架、錫線、零件盒。
+- **電源**：9V 電池（含電池扣）、變壓器、實驗電源（接線柱）。
+- **電路板零件**：電阻、二極體、LED、電容、開關、IC、繼電器、端子台、SMD 零件等。
+- **家電**：6 台家電的外殼、牆壁插座、插頭，內部零件（馬達、壓縮機、溫控器、電容、開關等），扇葉、洗衣機上蓋、旋鈕、指示燈、開關撥桿、吹風機電熱絲，以及電線兩端的壓接端子。
+
+會依關卡或量測而變化的東西仍由程式畫：電路板本體和走線、焊盤、焊點、零件接腳（冷焊、拆腳都要即時改變）、電線和探棒線、印字、LCD 和發光效果。載入失敗或直接用 `file://` 打開時，會改用程式內建的簡化形狀，遊戲照常可玩。
+
+修改後重新輸出：
 
 ```
 blender --background --factory-startup --python blender/build_models.py -- models
 blender --background --factory-startup --python blender/build_parts.py -- models
+blender --background --factory-startup --python blender/build_scene.py -- models
 ```
+
+- `build_models.py`：電表、探棒、插座、插頭、家電外殼。
+- `build_parts.py`：電路板零件和家電內部零件（`models/parts.glb`）。
+- `build_scene.py`：工作台、烙鐵、電源、扇葉等會動的家電零件、壓接端子（`models/scene.glb`）。
 
 `blender/preview.py` 可以把每個模型渲染成預覽圖，方便檢查形狀。

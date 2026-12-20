@@ -1557,14 +1557,15 @@ scene.add(sun);
 const fill=new THREE.DirectionalLight(0xbfd8ff,0.35); fill.position.set(-12,8,-6); scene.add(fill);
 
 function canvasTex(w,h,draw){ const cv=document.createElement('canvas'); cv.width=w; cv.height=h; const g=cv.getContext('2d'); draw(g,w,h); const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; }
-// ESD mat desk
+// ESD mat desk (shrinks to the Blender bench's mat once that model loads)
+let deskMesh=null;
 {
   const t=canvasTex(512,512,(g,w,h)=>{ g.fillStyle='#1d3d37'; g.fillRect(0,0,w,h);
     for(let i=0;i<6000;i++){ g.fillStyle=`rgba(${Math.random()<.5?255:0},${Math.random()<.5?255:0},${Math.random()<.5?255:0},0.03)`; g.fillRect(Math.random()*w,Math.random()*h,2,2); }
     g.strokeStyle='rgba(180,220,210,0.10)'; g.lineWidth=2; for(let i=0;i<=8;i++){ g.beginPath(); g.moveTo(i*64,0); g.lineTo(i*64,h); g.stroke(); g.beginPath(); g.moveTo(0,i*64); g.lineTo(w,i*64); g.stroke(); } });
   t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(10,7);
   const desk=new THREE.Mesh(new THREE.PlaneGeometry(90,60), new THREE.MeshStandardMaterial({map:t,roughness:0.92}));
-  desk.rotation.x=-Math.PI/2; desk.receiveShadow=true; scene.add(desk);
+  desk.rotation.x=-Math.PI/2; desk.receiveShadow=true; scene.add(desk); deskMesh=desk;
 }
 
 const MAT={
@@ -1741,6 +1742,15 @@ function partModel(name,ud){
   m.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; if(ud){ o.userData=ud; pickables.push(o); } } });
   return m;
 }
+// workbench pieces, power sources and appliance moving parts from models/scene.glb (blender/build_scene.py)
+function sceneModel(name,ud){
+  const src=typeof MODELS!=='undefined'&&MODELS.scene&&MODELS.scene.getObjectByName('S_'+name); if(!src) return null;
+  const m=src.clone(true); m.position.set(0,0,0); m.rotation.set(0,0,0); m.scale.set(1,1,1);
+  m.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; if(ud){ o.userData=ud; pickables.push(o); } } }); return m; }
+function rotorModel(n,r,col,opacity=1){ // n-blade rotor of radius r spinning around its own y
+  const m=sceneModel('ROTOR'+n); if(!m) return null; m.scale.setScalar(r);
+  const bm=new THREE.MeshStandardMaterial({color:col,roughness:0.4,transparent:opacity<1,opacity,side:THREE.DoubleSide});
+  tintNamed(m,/^ROTOR_Blade/,()=>bm); return m; }
 function tintNamed(root,re,matFn){ root.traverse(o=>{ if(o.isMesh&&re.test(o.name)) o.material=matFn(o); }); }
 function decal(text,w,h,fg,size,pos,face='top'){ // printed marking on a model's face
   const tex=textTex(text,'rgba(0,0,0,0)',fg,256,Math.max(32,Math.round(256*h/w)),size);
@@ -1972,6 +1982,10 @@ function addWire(group,s,def){
   if(!path.curves.length) return;
   const m=mesh(new THREE.TubeGeometry(path,Math.max(8,path.curves.length*10),0.05,8,false),mat,{kind:'wire',seg:s.id});
   group.add(m); pickables.push(m);
+  // insulated crimp terminal on each end, lying along the last bit of wire
+  const crimp=(from,to)=>{ const d=to.clone().sub(from); if(d.length()<1e-3) return; const cm=sceneModel('CRIMP'); if(!cm) return;
+    cm.position.copy(to); cm.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),d.normalize()); group.add(cm); };
+  if(P.length>1){ crimp(P[1],P[0]); crimp(P[P.length-2],P[P.length-1]); }
 }
 function addCord(group){ // the round outer jacket from the plug to the housing
   const P1=state.B.byRef.P1; const off=plugOffset();
@@ -2057,15 +2071,17 @@ function buildAppComp(c){
     case 'DCMOTOR': {
       if(!PM('DCMOTOR')) body(GEO.cyl(0.45,0.8,24),MAT.metal).position.set(0,0.45,0);
       const imp=new THREE.Group(); imp.position.set(0,0.95,0); parts.body.add(imp);
+      const ir=rotorModel(7,0.55,0x3a3f45); if(ir) imp.add(ir); else {
       const hub=mesh(GEO.cyl(0.12,0.12,12),M(0x333333)); imp.add(hub);
-      for(let k=0;k<8;k++){ const bl=mesh(GEO.box(0.5,0.08,0.05),M(0x3a3f45)); bl.position.set(Math.cos(k*Math.PI/4)*0.32,0,Math.sin(k*Math.PI/4)*0.32); bl.rotation.y=-k*Math.PI/4; imp.add(bl); }
+      for(let k=0;k<8;k++){ const bl=mesh(GEO.box(0.5,0.08,0.05),M(0x3a3f45)); bl.position.set(Math.cos(k*Math.PI/4)*0.32,0,Math.sin(k*Math.PI/4)*0.32); bl.rotation.y=-k*Math.PI/4; imp.add(bl); } }
       parts.spinObj=imp; lugs(0.18); break; }
     case 'FANMOTOR': {
       const fmm=PM('FANMOTOR'); if(!fmm) body(GEO.cyl(1.4,0.9,40),M(0x8d9499,{metalness:0.5})).position.y=0.45;
       const sh=mesh(GEO.cyl(0.08,0.6,12),MAT.metal); sh.position.y=1.2; parts.body.add(sh);
       const fan=new THREE.Group(); fan.position.y=1.5; parts.body.add(fan);
+      const fr=rotorModel(3,1.8,0x6da8ff,0.8); if(fr) fan.add(fr); else {
       fan.add(mesh(GEO.cyl(0.3,0.2,20),M(0x2a5bd7)));
-      for(let k=0;k<3;k++){ const bl=mesh(GEO.box(1.6,0.04,0.7),M(0x6da8ff,{transparent:true,opacity:0.75})); bl.position.set(Math.cos(k*2*Math.PI/3)*1.0,0,Math.sin(k*2*Math.PI/3)*1.0); bl.rotation.y=-k*2*Math.PI/3; bl.rotation.x=0.35; fan.add(bl); }
+      for(let k=0;k<3;k++){ const bl=mesh(GEO.box(1.6,0.04,0.7),M(0x6da8ff,{transparent:true,opacity:0.75})); bl.position.set(Math.cos(k*2*Math.PI/3)*1.0,0,Math.sin(k*2*Math.PI/3)*1.0); bl.rotation.y=-k*2*Math.PI/3; bl.rotation.x=0.35; fan.add(bl); } }
       parts.spinObj=fan;
       if(!fmm) body(GEO.box(1.6,0.2,0.4),M(0x222222)).position.set(0,0.1,1.6);
       lugs(0.24); break; }
@@ -2073,11 +2089,14 @@ function buildAppComp(c){
     case 'SPEED': {
       if(!PM('SPEED')) body(GEO.box(1.7,0.45,0.7),M(0xeeeeea)).position.y=0.22;
       parts.keys=[];
-      for(let k=0;k<4;k++){ const key=body(GEO.box(0.36,0.14,0.5),M(k===0?0xd23a33:0x3a3a3a)); key.position.set(-0.6+k*0.4,(state.ext.speed||0)===k?0.47:0.55,-0.05); parts.keys.push(key); }
+      for(let k=0;k<4;k++){ const col=k===0?0xd23a33:0x3a3a3a; const km=sceneModel('KEY',{kind:'body',ref:c.ref}); let key;
+        if(km){ tintNamed(km,/^KEY_Cap/,()=>M(col)); parts.body.add(km); key=km; } else key=body(GEO.box(0.36,0.14,0.5),M(col));
+        key.position.set(-0.6+k*0.4,(state.ext.speed||0)===k?0.47:0.55,-0.05); parts.keys.push(key); }
       lugs(0.18); break; }
     case 'BREAKER': {
       if(!PM('BREAKER')) body(GEO.cyl(0.28,0.35,20),MAT.black).position.y=0.18;
-      const bt=body(GEO.cyl(0.12,0.16,16),M(0xd23a33)); bt.position.y=hasFault(state,c.ref,'open')?0.5:0.4;
+      const btm=sceneModel('BTN',{kind:'body',ref:c.ref}); let bt; if(btm){ parts.body.add(btm); bt=btm; } else bt=body(GEO.cyl(0.12,0.16,16),M(0xd23a33));
+      bt.position.y=hasFault(state,c.ref,'open')?0.5:0.4;
       lugs(0.18); break; }
     case 'MODE': case 'PROG': {
       if(!PM(c.type)) body(GEO.box(1.6,0.5,0.7),M(0xe2ddd0)).position.y=0.25;
@@ -2101,8 +2120,8 @@ function buildAppComp(c){
       if(!PM(c.type)) body(GEO.cyl(wm?1.25:1.3,0.9,36),M(wm?0x9aa2a8:0x7f878c,{metalness:0.5})).position.y=0.45;
       const sh=mesh(GEO.cyl(0.08,0.5,12),MAT.metal); sh.position.y=1.1; parts.body.add(sh);
       const rot=new THREE.Group(); rot.position.y=1.35; parts.body.add(rot);
-      if(wm){ rot.add(mesh(GEO.cyl(0.9,0.18,32),M(0x3a3a3a))); const mk=mesh(GEO.box(0.7,0.2,0.12),M(0xd23a33)); mk.position.x=0.4; rot.add(mk); }
-      else { rot.add(mesh(GEO.cyl(0.25,0.2,16),M(0x333333))); for(let k=0;k<4;k++){ const bl=mesh(GEO.box(1.2,0.04,0.45),M(0x4a5560)); bl.position.set(Math.cos(k*Math.PI/2)*0.75,0,Math.sin(k*Math.PI/2)*0.75); bl.rotation.y=-k*Math.PI/2; bl.rotation.x=0.4; rot.add(bl); } }
+      if(wm){ const pu=sceneModel('PULLEY'); if(pu) rot.add(pu); else rot.add(mesh(GEO.cyl(0.9,0.18,32),M(0x3a3a3a))); const mk=mesh(GEO.box(0.7,0.2,0.12),M(0xd23a33)); mk.position.set(0.4,pu?0.05:0,0); rot.add(mk); }
+      else { const pr=rotorModel(5,1.3,0x4a5560); if(pr) rot.add(pr); else { rot.add(mesh(GEO.cyl(0.25,0.2,16),M(0x333333))); for(let k=0;k<4;k++){ const bl=mesh(GEO.box(1.2,0.04,0.45),M(0x4a5560)); bl.position.set(Math.cos(k*Math.PI/2)*0.75,0,Math.sin(k*Math.PI/2)*0.75); bl.rotation.y=-k*Math.PI/2; bl.rotation.x=0.4; rot.add(bl); } } }
       parts.spinObj=rot;
       body(GEO.box(1.1,0.2,0.4),M(0x222222)).position.set(0,0.1,c.pins[0].lz);
       lugs(0.24); break; }
@@ -2151,10 +2170,14 @@ function buildShell(B){
   const walls=(h,mat,inset=0)=>{ const W=B.w+0.3-inset, D=B.h+0.3-inset;
     add(GEO.box(W,h,0.15),mat,[0,h/2,D/2]); add(GEO.box(W,h,0.15),mat,[0,h/2,-D/2]);
     add(GEO.box(0.15,h,D),mat,[W/2,h/2,0]); add(GEO.box(0.15,h,D),mat,[-W/2,h/2,0]); };
-  const fanBlades=(pos,r,axis,col)=>{ const f=new THREE.Group(); f.position.set(...pos); g.add(f);
+  const S=(name,pos,ud,rot,scale)=>{ const m=sceneModel(name,ud); if(!m) return null; m.userData.model=true; m.position.set(...pos); if(rot) m.rotation.set(...rot); if(scale) m.scale.setScalar(scale); g.add(m); return m; };
+  const knob=(pos,col,ref,r)=>{ const km=S('KNOB',pos,ctl(ref),[Math.PI/2,0,0],r/0.6); if(km){ tintNamed(km,/^KNOB_(Body|Skirt|Rib|Grip)/,()=>M(col)); return km; }
+    return add(GEO.cyl(r,r*0.64,24),M(col),pos,ctl(ref),[Math.PI/2,0,0]); };
+  const fanBlades=(pos,r,axis,col,n=3)=>{ const f=new THREE.Group(); f.position.set(...pos); g.add(f);
+    const rm=rotorModel(n,r,col,0.85); if(rm) f.add(rm); else {
     for(let k=0;k<3;k++){ const bl=mesh(GEO.box(r,0.04,r*0.42),M(col,{transparent:true,opacity:0.8})); const a=k*2*Math.PI/3;
       bl.position.set(Math.cos(a)*r*0.55,0,Math.sin(a)*r*0.55); bl.rotation.y=-a; bl.rotation.x=0.35; f.add(bl); }
-    f.add(mesh(GEO.cyl(r*0.18,0.2,16),M(0x333333)));
+    f.add(mesh(GEO.cyl(r*0.18,0.2,16),M(0x333333))); }
     if(axis==='z') f.rotation.x=Math.PI/2; if(axis==='x') f.rotation.z=Math.PI/2;
     const spinner=new THREE.Group(); f.add(spinner); return f; };
   // The static housing comes from Blender when the model loaded; moving or lit parts below stay in code.
@@ -2175,8 +2198,9 @@ function buildShell(B){
         add(GEO.box(1.3,0.5,1.1),M(0x1c1c1c),[-1.55,5.8,0.3]); add(GEO.box(1.3,0.5,1.1),M(0x1c1c1c),[-1.55,1.7,0.3]);
         add(new THREE.ConeGeometry(0.75,1.7,20),steel,[5.9,5.6,0.3],SH,[0,0,-Math.PI/2.4]);
         add(GEO.box(0.6,3.2,0.12),M(0x9fd2ff,{transparent:true,opacity:0.55}),[2.0,3.6,3.62]); }
-      const lamp=M(0x6b2a10,{emissive:0xff5a10,emissiveIntensity:0}); add(GEO.cyl(0.22,0.12,16),lamp,[-2.15,1.3,0.95],SH,[Math.PI/2,0,0]); R.lamp.NE1=lamp;
-      const lever=add(GEO.box(0.5,0.25,0.7),M(0x3a3a3a),[-2.15,1.25,-0.3],ctl('SW1')); R.knobs.SW1=lever;
+      const lamp=M(0x6b2a10,{emissive:0xff5a10,emissiveIntensity:0});
+      const lm=S('LAMP',[-2.15,1.3,0.95],null,[Math.PI/2,0,0]); if(lm) tintNamed(lm,/^LAMP_Lens/,()=>lamp); else add(GEO.cyl(0.22,0.12,16),lamp,[-2.15,1.3,0.95],SH,[Math.PI/2,0,0]); R.lamp.NE1=lamp;
+      const lever=S('LEVER',[-2.15,1.25,-0.3],ctl('SW1'))||add(GEO.box(0.5,0.25,0.7),M(0x3a3a3a),[-2.15,1.25,-0.3],ctl('SW1')); R.knobs.SW1=lever;
       break; }
     case 'dryer': {
       const shellM=M(0x3d3150,{roughness:0.3});
@@ -2186,9 +2210,10 @@ function buildShell(B){
         for(let k=-2;k<=2;k++){ add(GEO.box(0.05,0.08,4.8),M(0x555555),[-6.33,2.85+k*0.9,-0.3]); }
         add(new THREE.CylinderGeometry(1.7,2.4,1.6,40,1,true),shellM,[7.0,2.85,-0.3],SH,[0,0,Math.PI/2]);
         add(GEO.box(2.2,2.2,5.2),shellM,[-1.5,1.1,3.6]); }
-      const heat=M(0x3a1a10,{emissive:0xff5a10,emissiveIntensity:0}); add(new THREE.CircleGeometry(1.5,32),heat,[7.75,2.85,-0.3],SH,[0,Math.PI/2,0]); R.heat.EH1=heat;
-      const sl=add(GEO.box(0.45,0.2,1.0),M(0xd8d8d8),[-1.5,2.3,3.2],ctl('SW1')); R.knobs.SW1=sl;
-      R.spin.M1={obj:fanBlades([-5.9,2.85,-0.3],1.6,'x',0x777777),axis:'x'};
+      const heat=M(0x3a1a10,{emissive:0xff5a10,emissiveIntensity:0});
+      const hc=S('HEATCOIL',[7.75,2.85,-0.3],null,[0,Math.PI/2,0],1.05); if(hc) tintNamed(hc,/^HEAT_Coil/,()=>heat); else add(new THREE.CircleGeometry(1.5,32),heat,[7.75,2.85,-0.3],SH,[0,Math.PI/2,0]); R.heat.EH1=heat;
+      const sl=S('SLIDER',[-1.5,2.3,3.2],ctl('SW1'))||add(GEO.box(0.45,0.2,1.0),M(0xd8d8d8),[-1.5,2.3,3.2],ctl('SW1')); R.knobs.SW1=sl;
+      R.spin.M1={obj:fanBlades([-5.9,2.85,-0.3],1.6,'x',0x777777,7),axis:'x'};
       break; }
     case 'fan': {
       if(!glb){ const base=M(0xe9ecef,{roughness:0.35}); walls(1.3,base);
@@ -2204,11 +2229,11 @@ function buildShell(B){
         plateWithHoles(g,-7.15,-4.65,7.15,4.65,6.45,0.12,[],beige,SH);
         for(let k=0;k<13;k++) add(GEO.box(9.2,0.12,0.12),M(0xcfc8b4),[-1.9,1.2+k*0.38,4.72]);
         add(GEO.box(2.8,4.6,0.12),M(0x3a3d40),[5.1,3.3,4.72]); }
-      const mode=add(GEO.cyl(0.55,0.35,24),M(0x1a1a1a),[5.1,4.4,4.95],ctl('MS1'),[Math.PI/2,0,0]); R.knobs.MS1=mode;
-      add(GEO.box(0.08,0.4,0.05),M(0xffffff),[5.1,4.62,5.14]);
-      add(GEO.cyl(0.55,0.35,24),M(0x1a1a1a),[5.1,2.6,4.95],ctl('TH1'),[Math.PI/2,0,0]);
+      const mode=knob([5.1,4.4,4.95],0x1a1a1a,'MS1',0.55); R.knobs.MS1=mode;
+      if(!mode.userData.model) add(GEO.box(0.08,0.4,0.05),M(0xffffff),[5.1,4.62,5.14]);
+      knob([5.1,2.6,4.95],0x1a1a1a,'TH1',0.55);
       const tag=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.5),new THREE.MeshBasicMaterial({map:textTex('模式　　關 送風 冷氣','#3a3d40','#e6e6e6',512,96,40)})); tag.position.set(5.1,5.2,4.79); g.add(tag);
-      R.spin.FM1={obj:fanBlades([-1.9,3.4,3.9],2.6,'z',0x8a9399),axis:'z'};
+      R.spin.FM1={obj:fanBlades([-1.9,3.4,3.9],2.6,'z',0x8a9399,5),axis:'z'};
       break; }
     case 'washer': {
       if(!glb){ const white=M(0xf5f6f7,{roughness:0.3}); walls(7.4,white);
@@ -2217,10 +2242,10 @@ function buildShell(B){
         add(GEO.box(13.8,1.6,1.4),white,[0,8.2,-3.7]); }
       const water=mesh(GEO.cyl(2.85,0.05,40),M(0x5aa9ff,{transparent:true,opacity:0.7})); water.position.set(-0.8,2.0,0.2); water.visible=false; g.add(water); R.water=water;
       const lidPivot=new THREE.Group(); lidPivot.position.set(-0.8,7.55,-3.0); g.add(lidPivot);
-      const lid=mesh(GEO.box(6.2,0.18,6.4),M(0xdfe6ea,{transparent:true,opacity:0.92}),ctl('LS1')); lid.position.set(0,0.1,3.2); lidPivot.add(lid); pickables.push(lid);
+      const lidM=sceneModel('LID',ctl('LS1')); let lid; if(lidM){ lid=lidM; } else { lid=mesh(GEO.box(6.2,0.18,6.4),M(0xdfe6ea,{transparent:true,opacity:0.92}),ctl('LS1')); lid.position.set(0,0.1,3.2); pickables.push(lid); } lidPivot.add(lid);
       R.lid=lidPivot; R.lidRef='LS1';
-      const prog=add(GEO.cyl(0.6,0.4,24),M(0x2a5bd7),[3.5,8.2,-2.85],ctl('PG1'),[Math.PI/2,0,0]); R.knobs.PG1=prog;
-      add(GEO.box(0.08,0.45,0.05),M(0xffffff),[3.5,8.45,-2.62]);
+      const prog=knob([3.5,8.2,-2.85],0x2a5bd7,'PG1',0.6); R.knobs.PG1=prog;
+      if(!prog.userData.model) add(GEO.box(0.08,0.45,0.05),M(0xffffff),[3.5,8.45,-2.62]);
       const tag=new THREE.Mesh(new THREE.PlaneGeometry(5.2,0.6),new THREE.MeshBasicMaterial({map:textTex('停止　進水　洗衣　脫水','#f5f6f7','#555',512,64,34)})); tag.position.set(-1.2,8.3,-2.99); g.add(tag);
       break; }
   }
@@ -2313,6 +2338,7 @@ let psGroup=null;
 const PS_POS=new THREE.Vector3(-10.8,0,0.2);
 function buildPowerSource(){
   if(psGroup){ scene.remove(psGroup); psGroup=null; }
+  pickables=pickables.filter(o=>!o.userData.psrc); // drop the old source from picking too
   if(state.B.def.power.kind==='mains') return; // appliances use the wall outlet + plug instead
   psGroup=new THREE.Group(); scene.add(psGroup);
   const p=state.B.def.power;
@@ -2325,16 +2351,20 @@ function buildPowerSource(){
   const dims=isBat?[4.4,1.6,2.6]:[3.8,1.6,2.8];
   const bmat=new THREE.MeshStandardMaterial({color:isBat?0x1c1c1c:0x202224,roughness:0.5});
   const topm=new THREE.MeshStandardMaterial({map:tex,roughness:0.5});
-  const body=new THREE.Mesh(GEO.box(...dims),[bmat,bmat,topm,bmat,bmat,bmat]); body.castShadow=true; body.receiveShadow=true;
-  body.position.set(PS_POS.x,dims[1]/2,PS_POS.z); body.userData={kind:'battery',persist:false}; psGroup.add(body); pickables.push(body);
+  const PSUD={kind:'battery',persist:false,psrc:true};
+  const psm=sceneModel(isBat?'BAT9V':p.signal?'ADAPTER3':'ADAPTER2',PSUD);
+  if(psm){ psm.position.set(PS_POS.x,0,PS_POS.z); psGroup.add(psm);
+    const lab=mesh(new THREE.PlaneGeometry(isBat?3.9:3.1,isBat?2.45:2.35),topm,PSUD); lab.rotation.x=-Math.PI/2; lab.position.set(PS_POS.x+(isBat?-0.125:-0.1),1.606,PS_POS.z); psGroup.add(lab); pickables.push(lab); }
+  else { const body=new THREE.Mesh(GEO.box(...dims),[bmat,bmat,topm,bmat,bmat,bmat]); body.castShadow=true; body.receiveShadow=true;
+    body.position.set(PS_POS.x,dims[1]/2,PS_POS.z); body.userData=PSUD; psGroup.add(body); pickables.push(body); }
   const tx=PS_POS.x+dims[0]/2;
   const j1=state.B.byRef.J1;
   const nw=p.signal?3:2;
   const wires=[[0xd8322e,0],[0x1a1a1a,1],[0xe8c21e,2]].slice(0,nw);
   const hdr=j1.type==='HDR';
   wires.forEach(([col,i])=>{
-    const t=new THREE.Vector3(tx+0.1,0.9,PS_POS.z-0.5+i*(nw===3?0.5:1.0));
-    const tm=mesh(GEO.cyl(0.16,0.25,16),MAT.metal); tm.rotation.z=Math.PI/2; tm.position.copy(t); psGroup.add(tm);
+    const t=new THREE.Vector3(tx+(psm?(isBat?0.35:0.45):0.1),psm&&isBat?0.8:0.9,PS_POS.z-0.5+i*(nw===3?0.5:1.0));
+    if(!psm){ const tm=mesh(GEO.cyl(0.16,0.25,16),MAT.metal); tm.rotation.z=Math.PI/2; tm.position.copy(t); psGroup.add(tm); }
     let end;
     if(state.plugged){ const pin=j1.pins[i]; const local=hdr?new THREE.Vector3(pin.x,TOP+1.35,pin.z):new THREE.Vector3(pin.x-0.45,TOP+0.3,pin.z); end=boardGroup.localToWorld(local); }
     else end=new THREE.Vector3(-8.6,0.12,PS_POS.z+2.4+i*0.35);
@@ -2348,7 +2378,7 @@ function buildPowerSource(){
 
 /* ---------- Blender models (models/*.glb, built by blender/build_models.py) ---------- */
 const MODELS={}; let meterParts=null;
-const MODEL_NAMES=['parts','multimeter','meter_knob','probe','outlet','plug','shell_strip','shell_kettle','shell_dryer','shell_fan','shell_aircon','shell_washer'];
+const MODEL_NAMES=['parts','scene','multimeter','meter_knob','probe','outlet','plug','shell_strip','shell_kettle','shell_dryer','shell_fan','shell_aircon','shell_washer'];
 async function loadModels(){
   if(location.protocol==='file:') return false; // browsers refuse to read local files; the built-in shapes are used instead
   const loader=new GLTFLoader();
@@ -2419,6 +2449,39 @@ function applyMeterModel(){
     P.fp.position.y=0.763; P.dp.position.y=0.768; P.lcd.position.y=0.8; }
   const knob=modelClone('meter_knob');
   if(knob){ dialKnob.add(knob); P.kb.material=MAT.hit; P.grip.material=MAT.hit; P.ptr.visible=false; } // the old knob keeps catching clicks, invisibly
+}
+
+/* ---------- workbench and soldering iron (models/scene.glb) ---------- */
+const IRON_REST={tip:new THREE.Vector3(-13.0,0.9,-4.2), dir:new THREE.Vector3(-0.821,0.571,0).normalize()}; // in the stand's coil
+const IRON_HOLD=new THREE.Vector3(-0.55,1,-0.3).normalize(); // how it's held over a joint: leaning away from the viewer
+const IRON_SOCKET=new THREE.Vector3(-17.3,0.8,-7.1), IRON_LEN=5.6;
+let ironRig=null;
+function applySceneModels(){
+  if(!MODELS.scene) return;
+  for(const n of ['BENCH','STATION','STAND','SPOOL','TRAY']){ const m=sceneModel(n); if(m) scene.add(m); }
+  // the textured mat surface now covers just the Blender mat
+  deskMesh.geometry.dispose(); deskMesh.geometry=new THREE.PlaneGeometry(46,31); deskMesh.position.z=-2; deskMesh.material.map.repeat.set(46/9,31/8.6);
+  const disp=new THREE.Mesh(new THREE.PlaneGeometry(1.9,0.72),new THREE.MeshBasicMaterial({map:textTex('350°C','#2a0606','#ff3a2a',256,96,52)}));
+  disp.position.set(-19.4,1.85,-7.225); scene.add(disp);
+  const ig=sceneModel('IRON'); if(!ig) return;
+  const g=new THREE.Group(); g.add(ig); scene.add(g);
+  ironRig={g,cord:null,cordMat:new THREE.MeshStandardMaterial({color:0x1c1c1c,roughness:0.6}),at:null};
+  ironAt(null);
+}
+function placeIron(tip,dir){
+  const R=ironRig; R.g.position.copy(tip); R.g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+  const tail=tip.clone().add(dir.clone().multiplyScalar(IRON_LEN)), p1=tail.clone().add(dir.clone().multiplyScalar(0.8));
+  const s1=IRON_SOCKET.clone().add(new THREE.Vector3(0,0,0.8));
+  const mid=p1.clone().lerp(s1,0.5); mid.y=Math.max(0.12,Math.min(p1.y,s1.y)-1.2);
+  if(R.cord){ scene.remove(R.cord); R.cord.geometry.dispose(); }
+  R.cord=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([tail,p1,mid,s1,IRON_SOCKET]),48,0.06,8,false),R.cordMat); R.cord.castShadow=false; scene.add(R.cord);
+}
+// p: the joint the iron is over, or null to put it back in its stand
+function ironAt(p){
+  if(!ironRig) return;
+  if(!p){ if(ironRig.at!=='rest'){ ironRig.at='rest'; placeIron(IRON_REST.tip,IRON_REST.dir); } return; }
+  if(ironRig.at&&ironRig.at!=='rest'&&ironRig.at.distanceToSquared(p)<1e-4) return;
+  ironRig.at=p.clone(); placeIron(p.clone().add(new THREE.Vector3(0,0.01,0)),IRON_HOLD);
 }
 
 /* ---------- probes ---------- */
@@ -2722,7 +2785,8 @@ const tipEl=document.getElementById('tip');
 function doHover(){
   if(!hoverPos){ return; }
   const h=pickAt(hoverPos.x,hoverPos.y);
-  if(!h){ tipEl.hidden=true; hoverRing.visible=false; canvas.style.cursor=''; if(!schPanel.hidden&&locateOn) schMark(schPinned); return; }
+  if(!h){ tipEl.hidden=true; hoverRing.visible=false; canvas.style.cursor=''; ironAt(null); if(!schPanel.hidden&&locateOn) schMark(schPinned); return; }
+  ironAt(state.tool==='iron'&&(h.ud.kind==='lead'||h.ud.kind==='pad')?h.point:null);
   if(!schPanel.hidden&&locateOn){ const u=h.ud; let net=null; if(u.kind==='trace'||u.kind==='wire') net=state.B.segMap[u.seg].net; else if(u.kind==='via'||u.kind==='pour') net=u.net; else if(u.ref&&u.pin) net=state.B.byRef[u.ref].pins[u.pin-1].net; schMark(u.ref||net?{ref:u.kind==='body'||u.kind==='lead'||u.kind==='pad'?u.ref:null,net}:schPinned); }
   const r=stage.getBoundingClientRect();
   let txt=describe(h.ud); if(state.tool==='iron'&&(h.ud.kind==='lead'||h.ud.kind==='pad')) txt='烙鐵：'+txt;
@@ -2824,7 +2888,7 @@ $('#selRed').onclick=()=>{ state.selProbe='red'; refreshHud(); };
 $('#selBlack').onclick=()=>{ state.selProbe='black'; refreshHud(); };
 $('#btnClear').onclick=clearProbes;
 $('#btnPower').onclick=()=>setPower(!state.plugged);
-$('#btnTool').onclick=()=>{ state.tool=state.tool==='probe'?'iron':'probe'; refreshHud(); toast(state.tool==='iron'?'烙鐵：點零件的腳可以拆焊（再點一次補焊）':'探棒模式'); };
+$('#btnTool').onclick=()=>{ state.tool=state.tool==='probe'?'iron':'probe'; if(state.tool==='probe') ironAt(null); refreshHud(); toast(state.tool==='iron'?'烙鐵：點零件的腳可以拆焊（再點一次補焊）':'探棒模式'); };
 $('#btnCam').onclick=()=>setCam(CAM_HOME);
 $('#btnTop').onclick=()=>setCam(CAM_TOP);
 $('#btnFlow').onclick=()=>{ state.showFlow=!state.showFlow; refreshHud();
@@ -3414,7 +3478,7 @@ buildBoard(); placeProbeMesh('red'); placeProbeMesh('black'); applyLevelUI('No. 
 showLevelSelect(true);
 loadModels().then(ok=>{ // swap in the Blender models once they arrive; until then (or on file://) the built-in shapes are shown
   if(!ok) return;
-  applyMeterModel();
+  applyMeterModel(); applySceneModels();
   for(const w of ['red','black']){ scene.remove(probes[w].g); probes[w].g=makeProbe(probes[w].col); placeProbeMesh(w); }
   buildBoard(); placeProbeMesh('red'); placeProbeMesh('black'); update('models');
 });
