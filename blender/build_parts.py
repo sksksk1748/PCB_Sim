@@ -14,7 +14,7 @@ import bpy, bmesh, math, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_models as B
-from build_models import box, cyl, lathe, tube, cut, cutter_box, mat, to_b
+from build_models import box, cyl, lathe, tube, torus, cut, cutter_box, mat, to_b
 
 _before = set()
 
@@ -393,6 +393,125 @@ def build():
     box('SOCKET_Body', (1.1, 0.2, 0.95), (0, 0.1, 0), whitepl, bevel=0.03)
     box('SOCKET_Face', (1.0, 0.04, 0.85), (0, 0.22, 0), whitepl, bevel=0.015)
     group('P_SOCKET')
+
+    # ================= rice cooker, vacuum, fridge and microwave internals
+    steel = mat('MagSteel', 0x9aa2a8, metal=0.8, rough=0.3)
+    copper2 = mat('CoilCopper', 0xb5651d, metal=0.6, rough=0.4)
+    lathe('MAGSW_Cup', [(0, 0.08), (0.34, 0.08), (0.36, 0.12), (0.36, 0.46), (0.33, 0.5), (0, 0.5)], (0, 0, 0), steel, seg=40)
+    cyl('MAGSW_Magnet', 0.22, 0.08, (0, 0.53, 0), mat('Ferrite', 0x2a2a2a, rough=0.6), seg=32)
+    o = box('MAGSW_Base', (1.1, 0.08, 0.42), (0, 0.04, 0), darkgrey, bevel=0.01)
+    for s in (-1, 1):
+        cut(o, cylcut(0.05, 0.2, (s * 0.42, 0.04, 0)))
+    torus('MAGSW_Spring', 0.12, 0.02, (0, 0.62, -0.35), metal)
+    group('P_MAGSW')
+
+    cyl('HTUBE_Hot', 0.12, 2.2, (0, 0.3, 0), mat('HeatTube', 0x5a4a40, metal=0.5, rough=0.4), axis='x', seg=24)
+    for s in (-1, 1):
+        cyl('HTUBE_Cap', 0.16, 0.14, (s * 1.12, 0.3, 0), mat('RubberCap', 0x1a1a1a, rough=0.8), axis='x', seg=24)
+        box('HTUBE_Clip', (0.08, 0.3, 0.36), (s * 0.7, 0.15, 0), metal, bevel=0.01)
+    group('P_HTUBE')
+
+    box('HBAND_Mica', (2.4, 0.04, 0.55), (0, 0.06, 0), mat('Mica', 0xd9cfa8, rough=0.8), bevel=0.01)
+    box('HBAND_Hot', (2.3, 0.06, 0.42), (0, 0.11, 0), mat('BandHeat', 0x5a4a40, metal=0.5, rough=0.4), bevel=0.02)
+    for x in (-0.9, -0.3, 0.3, 0.9):
+        box('HBAND_Rivet', (0.08, 0.03, 0.08), (x, 0.15, 0), metal)
+    group('P_HBAND')
+
+    reelpl = mat('ReelPlastic', 0x2b2b2b, rough=0.45)
+    lathe('REEL_Drum', [(0, 0.04), (1.25, 0.04), (1.25, 0.1), (0.98, 0.12), (0.98, 0.62), (1.25, 0.64), (1.25, 0.7), (0, 0.7)], (0, 0, 0), reelpl, seg=56)
+    cyl('REEL_Cord', 1.08, 0.5, (0, 0.37, 0), mat('CordBlack', 0x111111, rough=0.7), seg=48)
+    for k in range(5):
+        torus('REEL_Turn', 1.08, 0.05, (0, 0.17 + k * 0.1, 0), mat('CordBlack', 0x111111, rough=0.7), seg=40)
+    box('REEL_BrushBlock', (0.38, 0.42, 0.85), (1.3, 0.21, 0), darkgrey, bevel=0.03)
+    for z in (-0.25, 0.25):
+        box('REEL_Ring', (0.06, 0.12, 0.14), (1.1, 0.3, z), copper2)
+    box('REEL_InBlock', (0.3, 0.3, 0.8), (-1.32, 0.15, 0), darkgrey, bevel=0.03)
+    group('P_REEL')
+
+    frame = mat('MotorFrame', 0x8d969c, metal=0.6, rough=0.4)
+    lathe('UM_Frame', [(0, 0.05), (1.15, 0.05), (1.25, 0.15), (1.25, 1.45), (1.2, 1.5), (0, 1.5)], (0, 0, 0), frame, seg=48)
+    lathe('UM_FanCover', [(0, 1.5), (1.45, 1.5), (1.45, 2.0), (1.3, 2.18), (0.5, 2.25), (0, 2.25)], (0, 0, 0),
+          mat('FanCover', 0xb9bec2, metal=0.7, rough=0.3), seg=56)
+    for k in range(12):
+        a = k * math.pi / 6
+        box('UM_Vent', (0.32, 0.5, 0.04), (math.cos(a) * 1.26, 0.85, math.sin(a) * 1.26), darkgrey, rot=(0, -a + math.pi / 2, 0))
+    for s in (-1, 1):
+        box('UM_BrushHolder', (0.35, 0.35, 0.5), (s * 1.38, 0.75, 0), darkgrey, bevel=0.03)
+        cyl('UM_BrushCap', 0.12, 0.08, (s * 1.58, 0.75, 0), metal, axis='x', seg=16)
+    box('UM_TermStrip', (2.2, 0.28, 0.3), (0, 0.14, -1.35), darkgrey, bevel=0.03)
+    group('P_UMOTOR')
+
+    box('DT_Body', (1.6, 0.7, 0.9), (0, 0.35, 0), mat('TimerBody', 0xeeeae0, rough=0.45), bevel=0.04)
+    o = box('DT_Ear', (2.1, 0.04, 0.4), (0, 0.02, -0.1), metal, bevel=0.01)
+    for s in (-1, 1):
+        cut(o, cylcut(0.06, 0.2, (s * 0.9, 0.02, -0.1)))
+    cyl('DT_Boss', 0.28, 0.04, (0, 0.72, -0.05), darkgrey, seg=24)
+    group('P_DTIMER')
+
+    o = box('PTC_Body', (0.7, 0.45, 0.5), (0, 0.22, 0), mat('PtcBlack', 0x1c1c1c, rough=0.5), bevel=0.04)
+    for x in (-0.15, 0.15):
+        cut(o, cutter_box((0.05, 0.1, 0.36), (x, 0.45, 0)))
+    group('P_PTC')
+
+    box('DSW_Body', (0.75, 0.4, 0.32), (0, 0.2, 0), mat('SwCream', 0xe6e2d6, rough=0.5), bevel=0.02)
+    cyl('DSW_Plunger', 0.05, 0.1, (0.1, 0.43, 0), mat('PlungerRed', 0xd23a33, rough=0.4), seg=12)
+    group('P_DOORSW')
+
+    lathe('BULB_Socket', [(0, 0), (0.24, 0), (0.24, 0.12), (0.2, 0.14), (0, 0.14)], (0, 0, 0), darkgrey, seg=32)
+    lathe('BULB_Base', [(0, 0.12), (0.16, 0.12), (0.17, 0.18), (0.16, 0.22), (0.17, 0.27), (0.16, 0.32), (0.15, 0.36), (0, 0.36)], (0, 0, 0), metal, seg=32)
+    glass = mat('BulbGlass', 0xfff4d6, rough=0.05, alpha=0.55)
+    lathe('BULB_Glass', [(0, 0.34), (0.13, 0.36), (0.18, 0.45), (0.28, 0.6), (0.31, 0.72), (0.28, 0.85), (0.18, 0.94), (0, 0.97)], (0, 0, 0), glass, seg=40)
+    tube('BULB_Filament', [(-0.08, 0.55, 0), (-0.05, 0.7, 0), (0.05, 0.7, 0), (0.08, 0.55, 0)], 0.008, metal, res=6)
+    group('P_BULB')
+
+    box('TIM_Body', (0.9, 0.5, 0.6), (0, 0.25, 0), mat('TimerBody', 0xeeeae0, rough=0.45), bevel=0.03)
+    box('TIM_Bezel', (0.4, 0.04, 0.4), (0, 0.51, 0), darkgrey, bevel=0.01)
+    group('P_TIMSW')
+
+    lathe('SPM_Can', [(0, 0), (0.46, 0), (0.5, 0.04), (0.5, 0.36), (0.46, 0.4), (0, 0.4)], (0, 0, 0), steel, seg=40)
+    o = box('SPM_Ear', (1.25, 0.03, 0.32), (0, 0.38, 0), steel, bevel=0.01)
+    for s in (-1, 1):
+        cut(o, cylcut(0.05, 0.1, (s * 0.52, 0.38, 0)))
+    group('P_SPMOTOR')
+
+    core = mat('Lamination', 0x4a4f55, metal=0.6, rough=0.5)
+    box('HVT_Core', (2.0, 1.5, 1.8), (0, 0.8, 0), core, bevel=0.02)
+    for k in range(14):
+        box('HVT_Lam', (2.02, 0.012, 1.82), (0, 0.1 + k * 0.1, 0), mat('LamLine', 0x34383d, metal=0.5, rough=0.6))
+    for x in (-0.45, 0.45):
+        box('HVT_Coil', (0.62, 1.18, 2.16), (x, 0.8, 0), copper2, bevel=0.08)
+    box('HVT_Tape', (0.64, 0.4, 2.18), (0.45, 0.8, 0), mat('CoilTape', 0xe8c21e, rough=0.6), bevel=0.06)
+    for s in (-1, 1):
+        o = box('HVT_Foot', (0.5, 0.06, 2.2), (s * 1.15, 0.03, 0), metal, bevel=0.01)
+        cut(o, cylcut(0.07, 0.2, (s * 1.2, 0.03, 0.9)))
+    box('HVT_PriBlock', (0.8, 0.3, 0.3), (-0.65, 0.3, -1.05), mat('TermWhite', 0xeeeeea, rough=0.5), bevel=0.03)
+    group('P_HVTRANS')
+
+    box('HVCAP_Can', (1.1, 0.75, 0.6), (0, 0.38, 0), mat('CapCan', 0xc0c5c9, metal=0.8, rough=0.3), bevel=0.22, seg=6)
+    box('HVCAP_Top', (0.8, 0.06, 0.32), (0, 0.78, 0), mat('CapTop', 0x1f3c7a, rough=0.5), bevel=0.02)
+    o = box('HVCAP_Bracket', (1.6, 0.04, 0.45), (0, 0.02, 0), metal, bevel=0.01)
+    for s in (-1, 1):
+        cut(o, cylcut(0.06, 0.1, (s * 0.68, 0.02, 0)))
+    group('P_HVCAP')
+
+    cyl('HVD_Body', 0.1, 0.5, (0, 0.25, 0), mat('DiodeBlack', 0x1a1a1a, rough=0.4), axis='x', seg=16)
+    cyl('HVD_Band', 0.105, 0.05, (0.18, 0.25, 0), mat('DiodeBand', 0xcfcfcf, rough=0.4), axis='x', seg=16)
+    group('P_HVDIODE')
+
+    alu = mat('MagAlu', 0xc8ccd0, metal=0.85, rough=0.25)
+    box('MAG_Body', (1.5, 1.9, 1.5), (0, 0.95, 0), mat('MagBody', 0x9aa2a8, metal=0.8, rough=0.35), bevel=0.04)
+    for k in range(9):
+        box('MAG_Fin', (2.1, 0.035, 2.1), (0, 0.3 + k * 0.17, 0), alu)
+    o = box('MAG_Flange', (2.4, 0.06, 2.4), (0, 1.98, 0), alu, bevel=0.02)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            cut(o, cylcut(0.08, 0.2, (sx * 1.0, 1.98, sz * 1.0)))
+    cyl('MAG_AntennaBase', 0.42, 0.12, (0, 2.07, 0), alu, seg=32)
+    lathe('MAG_Antenna', [(0, 2.1), (0.28, 2.1), (0.3, 2.3), (0.26, 2.45), (0.14, 2.55), (0, 2.58)], (0, 0, 0),
+          mat('MagCap', 0x8a8f94, metal=0.5, rough=0.4), seg=32)
+    box('MAG_Filter', (1.0, 0.8, 0.55), (0, 0.5, -1.2), alu, bevel=0.04)
+    cyl('MAG_Ferrite', 0.12, 0.3, (0, 0.5, -1.2), mat('Ferrite', 0x2a2a2a, rough=0.6), axis='z', seg=16)
+    group('P_MAGNETRON')
 
     B.export('parts')
 

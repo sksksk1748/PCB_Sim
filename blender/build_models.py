@@ -406,9 +406,97 @@ def build_shell_washer():
     export('shell_washer')
 
 
+
+def build_shell_cooker():
+    reset()
+    white = mat('CookerWhite', 0xf3efe6, rough=0.3)
+    grey = mat('CookerGrey', 0x3a3d40, rough=0.4)
+    box('Body', (13.6, 5.2, 8.8), (0.2, 2.6, 0), white, bevel=1.6, seg=6)
+    box('BaseRing', (12.6, 0.3, 7.8), (0.2, 0.15, 0), grey, bevel=0.1)
+    box('Lid', (12.6, 1.1, 7.8), (0.2, 5.55, 0), mat('LidWhite', 0xe9e4da, rough=0.28), bevel=0.5, seg=5)
+    box('LidTop', (9.0, 0.5, 5.2), (0.2, 6.2, 0), mat('LidWhite', 0xe9e4da, rough=0.28), bevel=0.24, seg=4)
+    box('Handle', (3.4, 0.36, 0.9), (0.2, 6.9, 0), grey, bevel=0.15, seg=4)
+    for x in (-1.2, 1.6):
+        box('HandlePost', (0.5, 0.4, 0.7), (x, 6.6, 0), grey, bevel=0.1)
+    cyl('Vent', 0.4, 0.2, (3.8, 6.5, -1.6), grey, seg=24, bevel=0.04)
+    box('Panel', (4.8, 2.6, 0.14), (1.0, 2.6, 4.4), grey, bevel=0.06)
+    box('LeverSlot', (1.0, 1.4, 0.1), (1.0, 2.0, 4.5), mat('SlotBlack', 0x111111, rough=0.6))
+    for s in (-1, 1):
+        box('SideHandle', (0.5, 0.5, 2.6), (0.2 + s * 6.95, 4.3, 0), grey, bevel=0.18)
+    export('shell_cooker')
+
+
+def build_shell_vacuum():
+    reset()
+    red = mat('VacRed', 0xc0392b, rough=0.3)
+    dark = mat('VacDark', 0x2a2a2a, rough=0.5)
+    box('Body', (11.8, 3.8, 7.6), (0.4, 2.1, 0.2), red, bevel=1.5, seg=6)
+    box('DustLid', (5.6, 0.45, 5.0), (2.6, 3.95, 0.2), mat('DustLid', 0x8a8f94, rough=0.15, alpha=0.75), bevel=0.4, seg=4)
+    cyl('Inlet', 1.0, 1.1, (6.7, 2.2, 0.2), dark, axis='x', seg=40, bevel=0.06)
+    torus('InletRing', 0.85, 0.12, (7.25, 2.2, 0.2), mat('InletGrey', 0x777777, metal=0.4, rough=0.4), axis='x')
+    for z in (-4.15, 4.55):
+        cyl('Wheel', 1.55, 0.6, (-3.4, 1.55, z), mat('Tyre', 0x151515, rough=0.8), axis='z', seg=48, bevel=0.08)
+        cyl('Hub', 0.8, 0.64, (-3.4, 1.55, z), mat('Hub', 0x9aa2a8, metal=0.5, rough=0.4), axis='z', seg=32)
+    cyl('Caster', 0.35, 0.3, (4.6, 0.35, 0.2), dark, axis='z', seg=24)
+    box('Handle', (3.0, 0.45, 0.9), (-0.6, 5.0, 0.2), dark, bevel=0.18, seg=4)
+    for x in (-1.8, 0.6):
+        box('HandlePost', (0.45, 1.1, 0.7), (x, 4.45, 0.2), dark, bevel=0.12)
+    for k in range(6):
+        box('Exhaust', (0.08, 0.16, 3.4), (-5.65, 1.4 + k * 0.32, 0.2), dark)
+    box('CordButton', (0.9, 0.16, 0.9), (-3.0, 4.03, -0.7), mat('VacGrey', 0x9aa2a8, rough=0.4), bevel=0.1)
+    export('shell_vacuum')
+
+
+def build_shell_fridge():
+    reset()
+    white = mat('FridgeWhite', 0xf2f3f4, rough=0.3)
+    liner = mat('FridgeLiner', 0xe4ecef, rough=0.4)
+    o = box('Cabinet', (14.3, 11.6, 9.3), (0, 5.8, 0), white, bevel=0.3, seg=4)
+    cut(o, cutter_box((13.1, 4.2, 8.2), (0, 5.6, 0.9)))                    # fridge compartment above the machine bay
+    box('BackLiner', (13.1, 4.2, 0.05), (0, 5.6, -3.15), liner)
+    for y in (6.2,):
+        box('Shelf', (13.0, 0.06, 7.6), (0, y, 0.9), mat('ShelfGlass', 0xcfe3ea, rough=0.05, alpha=0.5))
+    box('Crisper', (12.6, 1.0, 6.8), (0, 4.05, 1.2), mat('Crisper', 0xd7ecf2, rough=0.1, alpha=0.6), bevel=0.1)
+    box('FreezerDoor', (14.1, 3.7, 0.5), (0, 9.65, 4.9), white, bevel=0.18, seg=4)
+    box('FreezerHandle', (0.35, 1.6, 0.35), (6.2, 9.4, 5.35), mat('HandleGrey', 0xb9bec2, metal=0.6, rough=0.3), bevel=0.12)
+    box('Door_Panel', (14.1, 7.4, 0.55), (0, 4.0, 4.93), white, bevel=0.18, seg=4)
+    box('Door_Liner', (12.6, 6.4, 0.3), (0, 4.0, 4.5), liner, bevel=0.1)
+    for y in (2.2, 4.6):
+        box('Door_Bin', (11.6, 0.9, 0.7), (0, y, 4.05), mat('DoorBin', 0xd7ecf2, rough=0.1, alpha=0.7), bevel=0.06)
+    box('Door_Handle', (0.35, 2.4, 0.35), (6.2, 5.6, 5.45), mat('HandleGrey', 0xb9bec2, metal=0.6, rough=0.3), bevel=0.12)
+    box('Kick', (13.6, 0.25, 0.1), (0, 0.13, 4.68), mat('GrilleDark', 0x333333))
+    for x in (-6.2, 6.2):
+        for z in (-3.8, 3.8):
+            cyl('Foot', 0.35, 0.3, (x, -0.1, z), mat('FootDark', 0x222222), seg=16)
+    export('shell_fridge')
+
+
+def build_shell_micro():
+    reset()
+    body = mat('MwBody', 0xd9dcdf, metal=0.3, rough=0.35)
+    cavity = mat('MwCavity', 0xe8e6df, rough=0.6)
+    o = box('Cabinet', (14.3, 7.4, 9.3), (0, 3.7, 0), body, bevel=0.3, seg=4)
+    cut(o, cutter_box((9.6, 3.8, 8.0), (-1.9, 4.9, 0.95)))
+    box('CavityBack', (9.6, 3.8, 0.05), (-1.9, 4.9, -3.03), cavity)
+    box('CavityFloor', (9.6, 0.05, 8.0), (-1.9, 3.02, 0.95), cavity)
+    box('Waveguide', (1.4, 1.6, 0.05), (2.85, 5.4, 0.4), mat('WaveguideMica', 0xcbb994, rough=0.7), rot=(0, math.pi / 2, 0))
+    box('Panel', (3.7, 7.1, 0.14), (5.15, 3.7, 4.68), mat('MwPanel', 0x2a2d30, rough=0.4), bevel=0.06)
+    box('Display', (2.4, 0.8, 0.06), (5.15, 6.0, 4.77), mat('MwDisplay', 0x0b1a12, rough=0.2))
+    door = mat('MwDoor', 0x2a2d30, rough=0.35)
+    d = box('Door_Frame', (10.4, 7.0, 0.36), (-1.75, 3.7, 4.86), door, bevel=0.1, seg=3)
+    cut(d, cutter_box((7.6, 3.4, 1.0), (-2.1, 4.8, 4.86)))
+    box('Door_Glass', (7.7, 3.5, 0.06), (-2.1, 4.8, 4.82), mat('MwGlass', 0x10181c, rough=0.05, alpha=0.45))
+    box('Door_Handle', (0.4, 5.2, 0.4), (2.95, 3.7, 5.2), mat('MwHandle', 0xb9bec2, metal=0.6, rough=0.3), bevel=0.15)
+    for x in (-6.0, 6.0):
+        for z in (-3.9, 3.9):
+            box('Foot', (0.6, 0.12, 0.6), (x, -0.06, z), mat('MwFoot', 0x222222))
+    export('shell_micro')
+
+
 if __name__ == '__main__':  # importable by build_parts.py for its helpers
     for fn in (build_multimeter, build_knob, build_probe, build_outlet, build_plug,
-               build_shell_strip, build_shell_kettle, build_shell_dryer, build_shell_fan, build_shell_aircon, build_shell_washer):
+               build_shell_strip, build_shell_kettle, build_shell_dryer, build_shell_fan, build_shell_aircon, build_shell_washer,
+               build_shell_cooker, build_shell_vacuum, build_shell_fridge, build_shell_micro):
         try:
             fn()
         except Exception as e:
