@@ -2306,7 +2306,15 @@ const MODEL_NAMES=['multimeter','meter_knob','probe','outlet','plug','shell_stri
 async function loadModels(){
   if(location.protocol==='file:') return false; // browsers refuse to read local files; the built-in shapes are used instead
   const loader=new GLTFLoader();
-  await Promise.all(MODEL_NAMES.map(n=>loader.loadAsync(`models/${n}.glb`).then(g=>{ MODELS[n]=g.scene; }).catch(()=>{})));
+  const one=async n=>{
+    try{ return await loader.loadAsync(`models/${n}.glb`); }catch(e){}
+    try{ // hosts that won't serve .glb get the same file wrapped as base64 in models/<name>.glb.json
+      const r=await fetch(`models/${n}.glb.json`); if(!r.ok) return null;
+      const b64=(await r.json()).glb; const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+      return await loader.parseAsync(bytes.buffer,'');
+    }catch(e){ return null; }
+  };
+  await Promise.all(MODEL_NAMES.map(n=>one(n).then(g=>{ if(g) MODELS[n]=g.scene; })));
   return Object.keys(MODELS).length>0;
 }
 function modelClone(name,each){
