@@ -48,4 +48,16 @@
 單一 `index.html`，使用 [three.js](https://threejs.org/)（從 CDN 載入）繪製 3D 場景。
 電表讀數來自內建的電路模擬器（修正節點分析 + 牛頓法），支援電阻、二極體／LED、NPN 電晶體、7805／AMS1117／LM317 穩壓器、LM393 比較器、PC817 光耦合器、繼電器，以及 110V 家電的電熱元件、溫控器、溫度保險絲、橋式整流、直流與電容式感應馬達，電表也有電容檔，所以每次量測的數字都是即時算出來的。
 
-本機執行：直接用瀏覽器打開 `index.html` 即可（需要網路連線以載入 three.js）。
+本機執行：直接用瀏覽器打開 `index.html` 即可（需要網路連線以載入 three.js；要看到 Blender 模型，請用本機伺服器開啟，例如 `python -m http.server`）。
+
+## 3D 模型（Blender）
+
+三用電表、旋鈕、探棒、牆壁插座、插頭和 6 台家電的外殼是用 Blender 做的，放在 `models/*.glb`，遊戲啟動後會自動載入；載入失敗或直接用 `file://` 打開時，會改用程式內建的簡化形狀。
+
+模型由 `blender/build_models.py` 產生，修改後重新輸出：
+
+```
+blender --background --factory-startup --python blender/build_models.py -- models
+```
+
+`blender/preview.py` 可以把每個模型渲染成預覽圖，方便檢查形狀。

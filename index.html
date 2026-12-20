@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="從零學會用三用電表查修電路板的 3D 遊戲：8 個由淺入深的教學關卡加上隨機故障挑戰。">
 <title>PCB 維修實驗室</title>
+<meta name="claude:search" content="A 3D training game for learning to troubleshoot circuit boards and household appliances with a digital multimeter. Players place red and black probes, turn the meter dial and read live values to find faults across 18 guided levels and a random challenge. It looks like a repair bench with a yellow multimeter, green circuit boards and appliance housings. Also called an electronics repair simulator or multimeter tutorial.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -257,6 +258,7 @@ kbd{font-family:var(--font-mono);background:var(--panel-2);border:1px solid var(
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /* =====================================================================
    1. Circuit solver (Modified Nodal Analysis + Newton-Raphson)
@@ -1954,15 +1956,19 @@ function buildAppComp(c){
   const label=(sx,sy,sz,col,text,fg='#222',size=40)=>{ const [geo,mats]=labelBox(sx,sy,sz,col,text,fg,size); return body(geo,mats); };
   switch(c.type){
     case 'OUTLET': {
-      const wall=mesh(GEO.box(0.12,3.2,4.2),M(0xd8d3c6,{roughness:0.9})); wall.position.set(-0.22,1.6,0); g.add(wall);
-      const plate=label(0.26,1.7,1.3,0xf4f1ea,'',  '#999'); plate.position.set(0,0.85,0);
-      [[0,0.98,-0.22],[1,0.98,0.22]].forEach(([i,y,z])=>{ const s=mesh(GEO.box(0.04,0.34,0.07),MAT.black,{kind:'lead',ref:c.ref,pin:i+1}); s.position.set(0.135,y,z); g.add(s); pickables.push(s); });
-      const gh=mesh(GEO.cyl(0.07,0.04,16),MAT.black,{kind:'lead',ref:c.ref,pin:3}); gh.rotation.z=Math.PI/2; gh.position.set(0.135,0.55,0); g.add(gh); pickables.push(gh);
-      const tag=mesh(new THREE.PlaneGeometry(0.9,0.22),new THREE.MeshBasicMaterial({map:textTex('110V  L  N','#f4f1ea','#666',256,64,36)})); tag.rotation.y=Math.PI/2; tag.position.set(0.14,1.42,0); g.add(tag);
+      const om=modelClone('outlet',m=>{ m.userData={kind:'body',ref:c.ref}; pickables.push(m); });
+      if(om) g.add(om);
+      else { const wall=mesh(GEO.box(0.12,3.2,4.2),M(0xd8d3c6,{roughness:0.9})); wall.position.set(-0.22,1.6,0); g.add(wall);
+        const plate=label(0.26,1.7,1.3,0xf4f1ea,'',  '#999'); plate.position.set(0,0.85,0); }
+      const sx=om?0.165:0.135;
+      [[0,0.98,-0.22],[1,0.98,0.22]].forEach(([i,y,z])=>{ const s=mesh(GEO.box(0.04,0.34,0.07),MAT.black,{kind:'lead',ref:c.ref,pin:i+1}); s.position.set(sx,y,z); g.add(s); pickables.push(s); });
+      const gh=mesh(GEO.cyl(0.07,0.04,16),MAT.black,{kind:'lead',ref:c.ref,pin:3}); gh.rotation.z=Math.PI/2; gh.position.set(sx,0.55,0); g.add(gh); pickables.push(gh);
+      const tag=mesh(new THREE.PlaneGeometry(0.9,0.22),new THREE.MeshBasicMaterial({map:textTex(state.B.def.power.volt+'V  L  N','#f4f1ea','#666',256,64,36)})); tag.rotation.y=Math.PI/2; tag.position.set(om?0.125:0.14,om?0.15:1.42,0); g.add(tag);
       break; }
     case 'PLUG': {
       g.position.add(plugOffset());
-      body(GEO.box(0.7,0.42,0.78),M(0x1c1c1c),{kind:'battery',ref:c.ref}).position.set(0,0.25,0);
+      const pm=modelClone('plug',m=>{ m.userData={kind:'battery',ref:c.ref}; pickables.push(m); });
+      if(pm) parts.body.add(pm); else body(GEO.box(0.7,0.42,0.78),M(0x1c1c1c),{kind:'battery',ref:c.ref}).position.set(0,0.25,0);
       c.pins.forEach((p,i)=>{ const isG=i===2;
         const bl=isG?mesh(GEO.cyl(0.055,0.42,12),MAT.metal,{kind:'lead',ref:c.ref,pin:i+1}):mesh(GEO.box(0.42,0.24,0.035),MAT.metal,{kind:'lead',ref:c.ref,pin:i+1});
         if(isG){ bl.rotation.z=Math.PI/2; bl.position.set(p.lx+0.05,0.12,p.lz); } else bl.position.set(p.lx-0.0,0.27,p.lz);
@@ -2105,49 +2111,53 @@ function buildShell(B){
     f.add(mesh(GEO.cyl(r*0.18,0.2,16),M(0x333333)));
     if(axis==='z') f.rotation.x=Math.PI/2; if(axis==='x') f.rotation.z=Math.PI/2;
     const spinner=new THREE.Group(); f.add(spinner); return f; };
+  // The static housing comes from Blender when the model loaded; moving or lit parts below stay in code.
+  const glb=modelClone('shell_'+B.id,m=>{ m.userData=SH; pickables.push(m); });
+  if(glb) g.add(glb);
   switch(B.id){
     case 'strip': {
-      const white=M(0xf3f1ea,{roughness:0.35}); walls(1.15,white);
-      plateWithHoles(g,-7.15,-4.65,7.15,4.65,1.2,0.12,[[1.0,-0.3,2.2,1.05],[4.0,-0.3,5.2,1.05],[-2.05,-2.25,-1.15,-1.35],[-4.95,-2.15,-4.25,-1.45]],white,SH);
-      const tag=new THREE.Mesh(new THREE.PlaneGeometry(4.2,0.6),new THREE.MeshBasicMaterial({map:textTex('4 OUTLET  15A  110V','#f3f1ea','#9a968a',512,72,40)})); tag.rotation.x=-Math.PI/2; tag.position.set(-3.2,1.27,3.2); g.add(tag);
+      if(!glb){ const white=M(0xf3f1ea,{roughness:0.35}); walls(1.15,white);
+        plateWithHoles(g,-7.15,-4.65,7.15,4.65,1.2,0.12,[[1.0,-0.3,2.2,1.05],[4.0,-0.3,5.2,1.05],[-2.05,-2.25,-1.15,-1.35],[-4.95,-2.15,-4.25,-1.45]],white,SH); }
+      const tag=new THREE.Mesh(new THREE.PlaneGeometry(4.2,0.6),new THREE.MeshBasicMaterial({map:textTex('4 OUTLET  15A  110V','#f3f1ea','#9a968a',512,72,40)})); tag.rotation.x=-Math.PI/2; tag.position.set(-3.2,1.285,3.2); g.add(tag);
       break; }
     case 'kettle': {
-      const base=M(0x2b2b2b); walls(1.0,base); plateWithHoles(g,-7.15,-4.65,7.15,4.65,1.05,0.12,[],base,SH);
-      const steel=M(0xdfe4e8,{metalness:0.45,roughness:0.28});
-      add(new THREE.CylinderGeometry(3.3,3.6,5.2,48),steel,[2.0,3.7,0.3]);
-      add(GEO.cyl(3.05,0.25,40),M(0x1c1c1c),[2.0,6.4,0.3]); add(GEO.cyl(0.4,0.35,16),M(0x1c1c1c),[2.0,6.7,0.3]);
-      add(GEO.box(0.8,4.6,1.1),M(0x1c1c1c),[-2.15,3.7,0.3]);
-      add(GEO.box(1.3,0.5,1.1),M(0x1c1c1c),[-1.55,5.8,0.3]); add(GEO.box(1.3,0.5,1.1),M(0x1c1c1c),[-1.55,1.7,0.3]);
-      add(new THREE.ConeGeometry(0.75,1.7,20),steel,[5.9,5.6,0.3],SH,[0,0,-Math.PI/2.4]);
-      const win=add(GEO.box(0.6,3.2,0.12),M(0x9fd2ff,{transparent:true,opacity:0.55}),[2.0,3.6,3.62]);
+      if(!glb){ const base=M(0x2b2b2b); walls(1.0,base); plateWithHoles(g,-7.15,-4.65,7.15,4.65,1.05,0.12,[],base,SH);
+        const steel=M(0xdfe4e8,{metalness:0.45,roughness:0.28});
+        add(new THREE.CylinderGeometry(3.3,3.6,5.2,48),steel,[2.0,3.7,0.3]);
+        add(GEO.cyl(3.05,0.25,40),M(0x1c1c1c),[2.0,6.4,0.3]); add(GEO.cyl(0.4,0.35,16),M(0x1c1c1c),[2.0,6.7,0.3]);
+        add(GEO.box(0.8,4.6,1.1),M(0x1c1c1c),[-2.15,3.7,0.3]);
+        add(GEO.box(1.3,0.5,1.1),M(0x1c1c1c),[-1.55,5.8,0.3]); add(GEO.box(1.3,0.5,1.1),M(0x1c1c1c),[-1.55,1.7,0.3]);
+        add(new THREE.ConeGeometry(0.75,1.7,20),steel,[5.9,5.6,0.3],SH,[0,0,-Math.PI/2.4]);
+        add(GEO.box(0.6,3.2,0.12),M(0x9fd2ff,{transparent:true,opacity:0.55}),[2.0,3.6,3.62]); }
       const lamp=M(0x6b2a10,{emissive:0xff5a10,emissiveIntensity:0}); add(GEO.cyl(0.22,0.12,16),lamp,[-2.15,1.3,0.95],SH,[Math.PI/2,0,0]); R.lamp.NE1=lamp;
       const lever=add(GEO.box(0.5,0.25,0.7),M(0x3a3a3a),[-2.15,1.25,-0.3],ctl('SW1')); R.knobs.SW1=lever;
       break; }
     case 'dryer': {
-      const shellM=M(0x3d3150,{roughness:0.3}); walls(0.45,shellM); plateWithHoles(g,-7.15,-4.65,7.15,4.65,0.48,0.1,[],shellM,SH);
-      add(new THREE.CylinderGeometry(2.75,2.75,12.6,48,1,true),shellM,[0,2.85,-0.3],SH,[0,0,Math.PI/2]);
-      const rear=new THREE.Mesh(new THREE.CircleGeometry(2.7,40),M(0x222222,{side:THREE.DoubleSide})); rear.rotation.y=-Math.PI/2; rear.position.set(-6.3,2.85,-0.3); rear.userData=SH; g.add(rear); pickables.push(rear);
-      for(let k=-2;k<=2;k++){ add(GEO.box(0.05,0.08,4.8),M(0x555555),[-6.33,2.85+k*0.9,-0.3]); }
-      add(new THREE.CylinderGeometry(1.7,2.4,1.6,40,1,true),shellM,[7.0,2.85,-0.3],SH,[0,0,Math.PI/2]);
+      const shellM=M(0x3d3150,{roughness:0.3});
+      if(!glb){ walls(0.45,shellM); plateWithHoles(g,-7.15,-4.65,7.15,4.65,0.48,0.1,[],shellM,SH);
+        add(new THREE.CylinderGeometry(2.75,2.75,12.6,48,1,true),shellM,[0,2.85,-0.3],SH,[0,0,Math.PI/2]);
+        const rear=new THREE.Mesh(new THREE.CircleGeometry(2.7,40),M(0x222222,{side:THREE.DoubleSide})); rear.rotation.y=-Math.PI/2; rear.position.set(-6.3,2.85,-0.3); rear.userData=SH; g.add(rear); pickables.push(rear);
+        for(let k=-2;k<=2;k++){ add(GEO.box(0.05,0.08,4.8),M(0x555555),[-6.33,2.85+k*0.9,-0.3]); }
+        add(new THREE.CylinderGeometry(1.7,2.4,1.6,40,1,true),shellM,[7.0,2.85,-0.3],SH,[0,0,Math.PI/2]);
+        add(GEO.box(2.2,2.2,5.2),shellM,[-1.5,1.1,3.6]); }
       const heat=M(0x3a1a10,{emissive:0xff5a10,emissiveIntensity:0}); add(new THREE.CircleGeometry(1.5,32),heat,[7.75,2.85,-0.3],SH,[0,Math.PI/2,0]); R.heat.EH1=heat;
-      add(GEO.box(2.2,2.2,5.2),shellM,[-1.5,1.1,3.6]);
       const sl=add(GEO.box(0.45,0.2,1.0),M(0xd8d8d8),[-1.5,2.3,3.2],ctl('SW1')); R.knobs.SW1=sl;
       R.spin.M1={obj:fanBlades([-5.9,2.85,-0.3],1.6,'x',0x777777),axis:'x'};
       break; }
     case 'fan': {
-      const base=M(0xe9ecef,{roughness:0.35}); walls(1.3,base);
-      plateWithHoles(g,-7.15,-4.65,7.15,4.65,1.35,0.12,[[-4.75,-3.05,-2.85,-2.2]],base,SH);
-      add(GEO.cyl(0.3,4.0,16),base,[3.6,3.35,-1.5]);
-      add(GEO.cyl(0.9,1.6,24),base,[3.6,5.9,-2.1],SH,[Math.PI/2,0,0]);
-      for(const dz of [-0.85,0.15]){ const ring=new THREE.Mesh(new THREE.TorusGeometry(2.7,0.04,6,48),M(0xbfc5ca,{metalness:0.6})); ring.position.set(3.6,5.9,dz-1.0); ring.userData=SH; g.add(ring); pickables.push(ring); }
-      for(let k=0;k<12;k++){ const a=k*Math.PI/6; const sp=mesh(GEO.box(0.03,2.7,0.03),M(0xbfc5ca,{metalness:0.6})); sp.position.set(3.6+Math.cos(a)*1.35,5.9+Math.sin(a)*1.35,-0.85); sp.rotation.z=a-Math.PI/2; g.add(sp); }
+      if(!glb){ const base=M(0xe9ecef,{roughness:0.35}); walls(1.3,base);
+        plateWithHoles(g,-7.15,-4.65,7.15,4.65,1.35,0.12,[[-4.75,-3.05,-2.85,-2.2]],base,SH);
+        add(GEO.cyl(0.3,4.0,16),base,[3.6,3.35,-1.5]);
+        add(GEO.cyl(0.9,1.6,24),base,[3.6,5.9,-2.1],SH,[Math.PI/2,0,0]);
+        for(const dz of [-0.85,0.15]){ const ring=new THREE.Mesh(new THREE.TorusGeometry(2.7,0.04,6,48),M(0xbfc5ca,{metalness:0.6})); ring.position.set(3.6,5.9,dz-1.0); ring.userData=SH; g.add(ring); pickables.push(ring); }
+        for(let k=0;k<12;k++){ const a=k*Math.PI/6; const sp=mesh(GEO.box(0.03,2.7,0.03),M(0xbfc5ca,{metalness:0.6})); sp.position.set(3.6+Math.cos(a)*1.35,5.9+Math.sin(a)*1.35,-0.85); sp.rotation.z=a-Math.PI/2; g.add(sp); } }
       R.spin.M1={obj:fanBlades([3.6,5.9,-1.35],2.4,'z',0x6da8ff),axis:'z'};
       break; }
     case 'aircon': {
-      const beige=M(0xe8e2d0,{roughness:0.5}); walls(6.4,beige);
-      plateWithHoles(g,-7.15,-4.65,7.15,4.65,6.45,0.12,[],beige,SH);
-      for(let k=0;k<13;k++) add(GEO.box(9.2,0.12,0.12),M(0xcfc8b4),[-1.9,1.2+k*0.38,4.72]);
-      add(GEO.box(2.8,4.6,0.12),M(0x3a3d40),[5.1,3.3,4.72]);
+      if(!glb){ const beige=M(0xe8e2d0,{roughness:0.5}); walls(6.4,beige);
+        plateWithHoles(g,-7.15,-4.65,7.15,4.65,6.45,0.12,[],beige,SH);
+        for(let k=0;k<13;k++) add(GEO.box(9.2,0.12,0.12),M(0xcfc8b4),[-1.9,1.2+k*0.38,4.72]);
+        add(GEO.box(2.8,4.6,0.12),M(0x3a3d40),[5.1,3.3,4.72]); }
       const mode=add(GEO.cyl(0.55,0.35,24),M(0x1a1a1a),[5.1,4.4,4.95],ctl('MS1'),[Math.PI/2,0,0]); R.knobs.MS1=mode;
       add(GEO.box(0.08,0.4,0.05),M(0xffffff),[5.1,4.62,5.14]);
       add(GEO.cyl(0.55,0.35,24),M(0x1a1a1a),[5.1,2.6,4.95],ctl('TH1'),[Math.PI/2,0,0]);
@@ -2155,14 +2165,14 @@ function buildShell(B){
       R.spin.FM1={obj:fanBlades([-1.9,3.4,3.9],2.6,'z',0x8a9399),axis:'z'};
       break; }
     case 'washer': {
-      const white=M(0xf5f6f7,{roughness:0.3}); walls(7.4,white);
-      plateWithHoles(g,-7.15,-4.65,7.15,4.65,7.45,0.12,[[-3.8,-2.9,2.2,3.3]],white,SH);
-      const tub=new THREE.Mesh(new THREE.CylinderGeometry(2.9,2.9,5.5,40,1,true),M(0x9aa3aa,{metalness:0.8,side:THREE.DoubleSide})); tub.position.set(-0.8,4.6,0.2); g.add(tub);
+      if(!glb){ const white=M(0xf5f6f7,{roughness:0.3}); walls(7.4,white);
+        plateWithHoles(g,-7.15,-4.65,7.15,4.65,7.45,0.12,[[-3.8,-2.9,2.2,3.3]],white,SH);
+        const tub=new THREE.Mesh(new THREE.CylinderGeometry(2.9,2.9,5.5,40,1,true),M(0x9aa3aa,{metalness:0.8,side:THREE.DoubleSide})); tub.position.set(-0.8,4.6,0.2); g.add(tub);
+        add(GEO.box(13.8,1.6,1.4),white,[0,8.2,-3.7]); }
       const water=mesh(GEO.cyl(2.85,0.05,40),M(0x5aa9ff,{transparent:true,opacity:0.7})); water.position.set(-0.8,2.0,0.2); water.visible=false; g.add(water); R.water=water;
       const lidPivot=new THREE.Group(); lidPivot.position.set(-0.8,7.55,-3.0); g.add(lidPivot);
       const lid=mesh(GEO.box(6.2,0.18,6.4),M(0xdfe6ea,{transparent:true,opacity:0.92}),ctl('LS1')); lid.position.set(0,0.1,3.2); lidPivot.add(lid); pickables.push(lid);
       R.lid=lidPivot; R.lidRef='LS1';
-      add(GEO.box(13.8,1.6,1.4),white,[0,8.2,-3.7]);
       const prog=add(GEO.cyl(0.6,0.4,24),M(0x2a5bd7),[3.5,8.2,-2.85],ctl('PG1'),[Math.PI/2,0,0]); R.knobs.PG1=prog;
       add(GEO.box(0.08,0.45,0.05),M(0xffffff),[3.5,8.45,-2.62]);
       const tag=new THREE.Mesh(new THREE.PlaneGeometry(5.2,0.6),new THREE.MeshBasicMaterial({map:textTex('停止　進水　洗衣　脫水','#f5f6f7','#555',512,64,34)})); tag.position.set(-1.2,8.3,-2.99); g.add(tag);
@@ -2290,6 +2300,22 @@ function buildPowerSource(){
   });
 }
 
+/* ---------- Blender models (models/*.glb, built by blender/build_models.py) ---------- */
+const MODELS={}; let meterParts=null;
+const MODEL_NAMES=['multimeter','meter_knob','probe','outlet','plug','shell_strip','shell_kettle','shell_dryer','shell_fan','shell_aircon','shell_washer'];
+async function loadModels(){
+  if(location.protocol==='file:') return false; // browsers refuse to read local files; the built-in shapes are used instead
+  const loader=new GLTFLoader();
+  await Promise.all(MODEL_NAMES.map(n=>loader.loadAsync(`models/${n}.glb`).then(g=>{ MODELS[n]=g.scene; }).catch(()=>{})));
+  return Object.keys(MODELS).length>0;
+}
+function modelClone(name,each){
+  const src=MODELS[name]; if(!src) return null;
+  const c=src.clone(true);
+  c.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; if(each) each(o); } });
+  return c;
+}
+
 /* ---------- multimeter ---------- */
 const MX=11.8, MZ=0.2;
 const MODES=[
@@ -2326,13 +2352,26 @@ const JACK_COM=new THREE.Vector3(MX,0.8,MZ+2.75), JACK_V=new THREE.Vector3(MX+1.
   const grip=mesh(GEO.box(0.32,0.22,1.7),new THREE.MeshStandardMaterial({color:0x2c2f31,roughness:0.5}),{kind:'dial',persist:true}); grip.position.y=0.38; dialKnob.add(grip); pickables.push(grip);
   const ptr=mesh(GEO.box(0.08,0.02,0.6),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x666666})); ptr.position.set(0,0.5,-0.5); dialKnob.add(ptr);
   dialKnob.rotation.y=dialTarget;
+  const jacks=[];
   [[MX-1.1,0xd8322e],[MX,0x111111],[MX+1.1,0xd8322e]].forEach(([x,col])=>{ const r=mesh(GEO.cyl(0.25,0.08,24),new THREE.MeshStandardMaterial({color:col,roughness:0.4})); r.position.set(x,0.77,MZ+2.75); g.add(r);
-    const h=mesh(GEO.cyl(0.11,0.1,16),MAT.black); h.position.set(x,0.78,MZ+2.75); g.add(h); });
+    const h=mesh(GEO.cyl(0.11,0.1,16),MAT.black); h.position.set(x,0.78,MZ+2.75); g.add(h); jacks.push(r,h); });
+  meterParts={g,hol,face,fp,lcdFrame,lcd,dp,kb,grip,ptr,jacks};
+}
+// Swap the primitive meter for the Blender model once it has loaded (the primitives stay as the fallback).
+function applyMeterModel(){
+  const P=meterParts; if(!P) return;
+  const body=modelClone('multimeter');
+  if(body){ body.position.set(MX,0,MZ); P.g.add(body); [P.hol,P.face,P.lcdFrame,...P.jacks].forEach(m=>m.visible=false);
+    P.fp.position.y=0.763; P.dp.position.y=0.768; P.lcd.position.y=0.8; }
+  const knob=modelClone('meter_knob');
+  if(knob){ dialKnob.add(knob); P.kb.material=MAT.hit; P.grip.material=MAT.hit; P.ptr.visible=false; } // the old knob keeps catching clicks, invisibly
 }
 
 /* ---------- probes ---------- */
 function makeProbe(col){
   const g=new THREE.Group();
+  const model=modelClone('probe',m=>{ if(m.material&&m.material.name==='Handle'){ m.material=m.material.clone(); m.material.color.set(col); } });
+  if(model){ g.add(model); scene.add(g); return g; }
   const cm=new THREE.MeshStandardMaterial({color:col,roughness:0.45});
   const tip=mesh(GEO.cyl(0.02,0.45,8),MAT.metal); tip.position.y=0.27; g.add(tip);
   const cone=mesh(new THREE.ConeGeometry(0.02,0.06,8),MAT.metal); cone.rotation.x=Math.PI; cone.position.y=0.03; g.add(cone);
@@ -3319,7 +3358,13 @@ try{ await Promise.race([Promise.all([document.fonts.load('600 20px "Chakra Petc
 resetState('led'); state.level=LEVELS[0]; state.faults=[];
 buildBoard(); placeProbeMesh('red'); placeProbeMesh('black'); applyLevelUI('No. LB-01-0001'); update('load'); layout(); setCam(CAM_HOME);
 showLevelSelect(true);
-window.__pcb={state,solve,buildElems,simulate,makeRuntimeBoard,symptomsFor,startLevel,startChallenge,update,camera,controls,setFlip,showSchematic,solveState};
+loadModels().then(ok=>{ // swap in the Blender models once they arrive; until then (or on file://) the built-in shapes are shown
+  if(!ok) return;
+  applyMeterModel();
+  for(const w of ['red','black']){ scene.remove(probes[w].g); probes[w].g=makeProbe(probes[w].col); placeProbeMesh(w); }
+  buildBoard(); placeProbeMesh('red'); placeProbeMesh('black'); update('models');
+});
+window.__pcb={state,solve,buildElems,simulate,makeRuntimeBoard,symptomsFor,startLevel,startChallenge,update,camera,controls,setFlip,showSchematic,solveState,MODELS};
 </script>
 </body>
 </html>
