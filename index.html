@@ -65,9 +65,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .toast.bad{border-left-color:var(--bad)}
 @keyframes tin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 #dock{display:contents}
-#curTask,.for-touch{display:none}
+#curRow,.for-touch{display:none}
 @media (pointer:coarse){.for-mouse{display:none}.for-touch{display:inline}}
-#side{position:absolute;top:58px;left:max(16px,env(safe-area-inset-left,0px));width:var(--side-w);bottom:16px;overflow-y:auto;background:rgba(20,26,25,.94);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px;backdrop-filter:blur(6px)}
+#side{box-sizing:border-box;position:absolute;top:58px;left:max(16px,env(safe-area-inset-left,0px));width:var(--side-w);bottom:16px;overflow-y:auto;background:rgba(20,26,25,.94);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px;backdrop-filter:blur(6px)}
 .eyebrow{font-family:var(--font-disp);color:var(--amber);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 #lvTitle{font-family:var(--font-disp);font-size:22px;line-height:1.25;margin:2px 0 2px;text-wrap:balance}
 #lvSub{color:var(--dim)}
@@ -87,8 +87,23 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .quiz button{text-align:left}
 .explain{margin-top:6px;padding:8px;border-radius:6px;background:var(--panel-2);color:var(--ink);font-size:13px}
 .row-btns{display:flex;flex-wrap:wrap;gap:8px}
-#hintBox{background:rgba(241,181,46,.1);border:1px solid rgba(241,181,46,.35);border-radius:8px;padding:8px 10px;font-size:13px}
-#hintBox p{margin:0 0 4px}
+#hintBox{background:#2a2615;border:1px solid rgba(241,181,46,.45);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.55;max-height:46vh;overflow-y:auto;flex:none;box-sizing:border-box}
+#sideFoot{position:sticky;bottom:-16px;z-index:2;flex:none;display:flex;flex-direction:column;gap:10px;margin:auto -16px -16px;padding:10px 16px 16px;background:#141a19;border-top:1px solid var(--line)}
+#hintBox p{margin:0 0 6px}
+.hint-h{display:flex;justify-content:space-between;align-items:center;color:var(--amber);margin-bottom:2px}
+.hint-h button{border:0;background:none;padding:2px 6px;color:var(--dim)}
+.hint-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hint-acts button{padding:5px 9px;font-size:13px}
+.hint-check,.hint-list{list-style:none;margin:4px 0 6px;padding:0;display:flex;flex-direction:column;gap:4px}
+.hint-check i{font-style:normal;display:inline-block;width:20px}
+.hint-check .ok{color:#8fc7ab}.hint-check .now{font-weight:700}
+.hint-list li{border-left:2px solid rgba(241,181,46,.5);padding-left:8px}
+#hintBox .bad{color:var(--bad)}
+.hint-target{outline:3px solid var(--amber);outline-offset:2px}
+#btnHint.on,#btnHintM.on{border-color:var(--amber)}
+.nudge{animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{50%{border-color:var(--amber);box-shadow:0 0 0 4px rgba(241,181,46,.25)}}
+.sch .hintp{fill:none;stroke-width:3;stroke-dasharray:6 4;pointer-events:none}.sch .hintp.red{stroke:#e5484d}.sch .hintp.black{stroke:#151515}
 .info p{margin:0;font-size:13px;color:var(--ink)}
 .info .chips{display:flex;gap:4px;margin-top:6px}
 .chip{width:22px;height:12px;border-radius:2px;border:1px solid rgba(255,255,255,.25)}
@@ -185,7 +200,13 @@ kbd{font-family:var(--font-mono);background:var(--panel-2);border:1px solid var(
   #dock{display:flex;flex-direction:column;gap:10px;flex:1 1 auto;overflow-y:auto;padding:10px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
   #side,#hud{position:static;width:auto;left:auto;right:auto;top:auto;bottom:auto;overflow:visible}
   #hud{order:-1}
-  #curTask{display:block;font-size:14px;line-height:1.5;border-left:3px solid var(--amber);padding:2px 0 2px 10px;margin-bottom:10px}
+  #curRow{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+  #curTask{flex:1;min-width:0;font-size:14px;line-height:1.5;border-left:3px solid var(--amber);padding:2px 0 2px 10px}
+  #btnHintM{flex:none}
+  #hintBox{max-height:none;margin-bottom:10px;width:100%}
+  #curRow{width:100%}
+  #sideFoot{position:static;margin:0;padding:0;border:0;background:none}
+  #btnHint{display:none}
   .brand .tag{display:none}
   .brand b{font-size:14px}
   .brand{padding:6px 10px}
@@ -198,7 +219,7 @@ kbd{font-family:var(--font-mono);background:var(--panel-2);border:1px solid var(
   #toasts{top:52px}
 }
 @media (max-width:440px){.brand b{display:none}}
-@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}.nudge{animation:none;border-color:var(--amber)}}
 </style>
 </head>
 <body>
@@ -238,22 +259,24 @@ kbd{font-family:var(--font-mono);background:var(--panel-2);border:1px solid var(
         <div class="sec-h">任務</div>
         <ol id="taskList"></ol>
       </div>
-      <div class="row-btns">
-        <button id="btnLesson">重看教學</button>
-        <button id="btnSch">電路圖</button>
-        <button id="btnHint">提示（−5 分）</button>
-        <button id="btnGiveUp" hidden>看答案</button>
-        <button id="btnDiag" class="primary">提交診斷</button>
-      </div>
-      <div id="hintBox" hidden></div>
       <div class="info">
         <div class="sec-h">零件資料</div>
         <p id="infoText">點一下零件本體，這裡會顯示它的資料與腳位。</p>
         <div class="chips" id="infoChips"></div>
       </div>
+      <div id="sideFoot">
+        <div id="hintBox" hidden aria-live="polite"></div>
+        <div class="row-btns">
+          <button id="btnLesson">重看教學</button>
+          <button id="btnSch">電路圖</button>
+          <button id="btnHint">提示</button>
+          <button id="btnGiveUp" hidden>看答案</button>
+          <button id="btnDiag" class="primary">提交診斷</button>
+        </div>
+      </div>
     </aside>
     <section id="hud" aria-label="三用電表控制">
-      <div id="curTask"></div>
+      <div id="curRow"><div id="curTask"></div><button id="btnHintM">提示</button></div>
       <div class="lcd-wrap" id="lcdWrap"><div id="warn"></div></div>
       <div class="hud-col">
         <div class="modes" id="modes"></div>
@@ -1026,7 +1049,7 @@ function makeRuntimeBoard(id){
 const state={
   B:null, faults:[], lifted:new Set(), sw:{}, plugged:true, mode:'OFF', red:null, black:null,
   meterFuse:false, tool:'probe', selProbe:'red', read:null, level:null, taskIdx:0, score:100,
-  hintIdx:0, ohmPenalty:false, done:false, quizAnswered:false, challenge:false, measCount:0, showFlow:false,
+  hint:null, ohmPenalty:false, done:false, quizAnswered:false, challenge:false, measCount:0, showFlow:false,
   ext:{}, pot:{}, relay:{}, flipped:false,
 };
 const hasFault=(st,ref,k)=>st.faults.some(f=>f.ref===ref&&f.k===k);
@@ -1277,7 +1300,6 @@ const LEVELS=[
       explain:'電流依序流過 R1 和 LED1，電源的電壓被它們「分掉」。查修時常用這個觀念：哪裡壓降不對，問題就在哪裡。'}},
     {t:'最後，把<b>紅黑棒對調</b>量一次電池（紅棒 J1−、黑棒 J1+），看看顯示什麼。', chk:m=>m.mode==='VDC'&&pair(m,'GND','VBAT')&&rv(m)<-8},
   ],
-  hints:['J1 是左邊綠色的端子台，上面兩顆螺絲就是電池的 + 和 −。可以先放大畫面。','黑棒用右鍵放；觸控裝置先按「放黑棒」再點。','數位電表接反時只會顯示負號，不會壞。'],
 },
 { n:2, board:'led', title:'電阻檔', sub:'斷電量電阻、讀色環', faults:[{k:'open',ref:'R4'}],
   symptom:'客戶說：TP2（MID）應該是 VCC 的一半，大約 4.3V，可是量到 8.7V 左右。',
@@ -1296,7 +1318,7 @@ const LEVELS=[
     {t:'量 <b>R4</b>（應該也是 10kΩ）。', chk:m=>m.mode==='OHM'&&!m.plugged&&across(m,'R4')},
     {t:'找到了嗎？按「提交診斷」回報故障。', diag:{ref:'R4',types:['open']}},
   ],
-  hints:['量電阻時電路必須斷電：先把電池拔掉。','R4 在 TP2 的下方，兩端分別接 TP2 和 GND。','R4 顯示 OL：一顆 10kΩ 的電阻量到無限大，表示它斷了（開路）。'],
+  hint:'R4 在 TP2 的下方，兩端分別接 TP2 和 GND。 R4 顯示 OL：一顆 10kΩ 的電阻量到無限大，表示它斷了（開路）。',
 },
 { n:3, board:'led', title:'通路檔', sub:'找出斷掉的走線', faults:[{k:'trace',seg:'GND#1'}],
   symptom:'綠色 LED2 不亮，紅色 LED1 正常。另外 TP2 的電壓也偏高。',
@@ -1314,7 +1336,7 @@ const LEVELS=[
     {t:'紅棒改點 <b>LED2 的 K（陰極）</b>，有嗶聲嗎？', chk:m=>m.mode==='CONT'&&!m.plugged&&m.black&&m.black.net==='GND'&&onPin(m.red,'LED2',2)},
     {t:'沿著走線找出斷在哪一段，然後提交診斷（位置選「PCB 走線」）。', diag:{seg:'GND#1'}},
   ],
-  hints:['GND 走線的順序：J1− → TP3 → LED1 陰極 → LED2 陰極 → R4。','LED1 陰極會叫、LED2 陰極不會叫，所以斷點就在這兩點之間。','放大看 LED1 和 LED2 陰極之間那段水平走線，中間有一道細細的裂痕。'],
+  hint:'LED1 陰極會叫、LED2 陰極不會叫，所以斷點就在這兩點之間。 放大看 LED1 和 LED2 陰極之間那段水平走線，中間有一道細細的裂痕。',
 },
 { n:4, board:'led', title:'二極體檔', sub:'檢查二極體與 LED', faults:[{k:'open',ref:'LED1'}],
   symptom:'紅色 LED1 不亮，綠色 LED2 正常。',
@@ -1335,7 +1357,7 @@ const LEVELS=[
     {t:'讀數被其他元件影響了。按「工具：探棒」切到<b>烙鐵</b>，點 LED1 的一隻腳把它拆離焊盤；切回探棒，兩支探棒都點在 <b>LED1 的零件腳</b>上再量一次。', chk:m=>m.mode==='DIODE'&&[...m.lifted].some(k=>k.startsWith('LED1.'))&&m.red&&m.black&&m.red.ref==='LED1'&&m.black.ref==='LED1'&&m.red.kind==='lead'&&m.black.kind==='lead'&&m.red.pin!==m.black.pin},
     {t:'提交診斷。', diag:{ref:'LED1',types:['open']}},
   ],
-  hints:['D1 的 A 接 SW1、K 接 VCC。','好的 LED 順向會微亮並顯示約 1.8–2.0V；LED1 量到的是電流繞過 R1→R2→LED2 的「假讀數」。','拆腳後 LED1 兩個方向都 OL：LED1 開路。'],
+  hint:'好的 LED 順向會微亮並顯示約 1.8–2.0V；LED1 量到的是電流繞過 R1→R2→LED2 的「假讀數」。 拆腳後 LED1 兩個方向都 OL：LED1 開路。',
 },
 { n:5, board:'led', title:'電壓追蹤法', sub:'通電量測找故障', faults:[{k:'open',ref:'R2'}],
   symptom:'綠色 LED2 不亮，紅色 LED1 正常。',
@@ -1355,7 +1377,7 @@ const LEVELS=[
     {t:'<b>斷電</b>，轉 Ω 檔量 <b>R2</b> 兩端。', chk:m=>m.mode==='OHM'&&!m.plugged&&across(m,'R2')},
     {t:'提交診斷。', diag:{ref:'R2',types:['open']}},
   ],
-  hints:['R2 是中間那顆棕-黑-紅（1kΩ）的電阻。','整個 VCC 電壓都跨在 R2 上 → R2 很可疑。','R2 量到 OL：開路。'],
+  hint:'整個 VCC 電壓都跨在 R2 上 → R2 很可疑。 R2 量到 OL：開路。',
 },
 { n:6, board:'power', title:'保險絲燒斷', sub:'先找出短路的原因', faults:[{k:'open',ref:'F1'},{k:'short',ref:'C3'}],
   symptom:'整片板子沒反應，綠色電源 LED 不亮。前一位技術員說「換了保險絲，一通電又燒了」。',
@@ -1373,7 +1395,7 @@ const LEVELS=[
     {t:'先別急著換保險絲！用 Ω 或通路檔量 <b>TP2（5V）對 GND</b> 的電阻。', chk:m=>(m.mode==='OHM'||m.mode==='CONT')&&!m.plugged&&pairAny(m,'V5','GND')&&!isOL(m)&&rv(m)<5},
     {t:'5V 軌對地短路。C2、C3、U1、R1 都接在這條線上。用<b>烙鐵</b>逐一拆下電容的一隻腳，每拆一顆就量一次，找出兇手後提交診斷。', diag:{ref:'C3',types:['short']}},
   ],
-  hints:['仔細看 F1 玻璃管裡的保險絲線。','5V 對 GND 只有零點幾歐姆，正常應該有幾 kΩ。','拆 C2 的腳之後還是短路；拆 C3 的腳之後短路消失。'],
+  hint:'5V 對 GND 只有零點幾歐姆，正常應該有幾 kΩ。 拆 C2 的腳之後還是短路；拆 C3 的腳之後短路消失。',
 },
 { n:7, board:'power', title:'穩壓器沒有輸出', sub:'找出冷焊點', faults:[{k:'cold',ref:'U1',pin:1}],
   symptom:'綠色電源 LED 不亮。客戶說板子摔過一次之後時好時壞，現在完全不亮。',
@@ -1389,7 +1411,7 @@ const LEVELS=[
     {t:'紅棒改點 <b>U1 IN 的零件腳本身</b>（焊點上方的金屬腳）。', chk:m=>m.mode==='VDC'&&m.plugged&&m.black&&m.black.net==='GND'&&onPin(m.red,'U1',1,'lead')},
     {t:'提交診斷。', diag:{ref:'U1',types:['cold']}},
   ],
-  hints:['U1 是黑色、背後有金屬散熱片的三腳零件，從左到右是 IN、GND、OUT。','焊盤有 11.7V 左右，零件腳卻接近 0V：電沒有從焊盤傳到腳上。','放大看 U1 IN 腳的焊點：顏色灰暗、表面粗糙 → 冷焊。'],
+  hint:'焊盤有 11.7V 左右，零件腳卻接近 0V：電沒有從焊盤傳到腳上。 放大看 U1 IN 腳的焊點：顏色灰暗、表面粗糙 → 冷焊。',
 },
 { n:8, board:'sw', title:'電晶體開關', sub:'量測 NPN 電晶體', faults:[{k:'be_open',ref:'Q1'}],
   symptom:'按下 SW2 時，紅色 LED1 應該要亮，但是不亮。綠色電源 LED0 正常。',
@@ -1408,7 +1430,7 @@ const LEVELS=[
     {t:'再量 <b>B→C</b>（紅棒 B、黑棒 C）。好的接面約 0.6–0.7V。', chk:m=>m.mode==='DIODE'&&!m.plugged&&pair(m,'BASE','COL')},
     {t:'提交診斷。', diag:{ref:'Q1',types:['damaged','open']}},
   ],
-  hints:['Q1 是黑色半圓柱形的小零件。游標移到腳上會顯示 E/B/C。','B→C 有 0.6V 多，B→E 卻是 OL。','B-E 接面開路，是電晶體內部損壞。'],
+  hint:'B→C 有 0.6V 多，B→E 卻是 OL。 B-E 接面開路，是電晶體內部損壞。',
 },
 { n:9, board:'ams', title:'真實模組：3.3V 降壓板', sub:'雙面板、貫孔與鋪銅', real:true, faults:[{k:'trace',seg:'V33#4'}],
   symptom:'AMS1117 模組接上 5V 後，3.3V 輸出量起來正常，可是紅色電源指示燈不亮。',
@@ -1430,7 +1452,7 @@ const LEVELS=[
     {t:'<b>斷電</b>，轉<b>通路檔</b>，沿著 3V3 這條線一段一段量：C3 → 貫孔 → 背面走線 → 貫孔 → R1。找到「不叫」的那一段。', chk:m=>m.mode==='CONT'&&!m.plugged&&m.red&&m.black&&m.red.net==='V33'&&m.black.net==='V33'&&isOL(m)},
     {t:'提交診斷（位置選「PCB 走線」）。', diag:{seg:'V33#4'}},
   ],
-  hints:['電路圖上 R1 的上端標著 3V3，跟 AMS1117 輸出同一條線。','正面的 C3 旁邊有個貫孔，線從那裡穿到背面，再從 R1 左邊的貫孔回到正面。','背面那條長走線中間有一道裂痕。'],
+  hint:'正面的 C3 旁邊有個貫孔，線從那裡穿到背面，再從 R1 左邊的貫孔回到正面。 背面那條長走線中間有一道裂痕。',
 },
 { n:10, board:'ldr', title:'真實模組：光敏感測板', sub:'比較器與可調電阻', real:true, faults:[{k:'wiper',ref:'RV1'}],
   symptom:'不管照光或遮住光敏電阻，綠色 DO 指示燈都不會亮；Arduino 讀到的 DO 一直是 HIGH。',
@@ -1456,7 +1478,7 @@ const LEVELS=[
     {t:'<b>斷電</b>，Ω 檔量 RV1 的<b>第 1 腳到中心腳 W</b>。', chk:m=>m.mode==='OHM'&&!m.plugged&&both(m)&&[m.red.ref,m.black.ref].includes('RV1')&&pairAny(m,'VCC','INN')},
     {t:'提交診斷。', diag:{ref:'RV1',types:['damaged','open']}},
   ],
-  hints:['RV1 是藍色方形的可調電阻，第 1 腳接 VCC、第 3 腳接 GND。','1 腳 5V、3 腳 0V，中心腳卻是 0V：中心的滑動接點沒有接觸到電阻片。','可調電阻的滑動接點磨損、氧化很常見。'],
+  hint:'1 腳 5V、3 腳 0V，中心腳卻是 0V：中心的滑動接點沒有接觸到電阻片。 可調電阻的滑動接點磨損、氧化很常見。',
 },
 { n:11, board:'lm317', title:'真實模組：LM317 可調穩壓', sub:'背面的冷焊點', real:true, faults:[{k:'cold',ref:'RV1',pin:3}],
   symptom:'這塊 LM317 模組原本調在 5.0V，現在輸出變成 10V 多，接在後面的 5V 裝置差點燒掉。',
@@ -1480,7 +1502,7 @@ const LEVELS=[
     {t:'通電，紅棒點 RV1 <b>第 3 腳凸出來的零件腳</b>，黑棒放鋪銅（GND）。再跟旁邊的焊點比較。', chk:m=>m.mode==='VDC'&&m.plugged&&onPin(m.red,'RV1',3,'lead')&&m.black&&m.black.net==='GND'},
     {t:'提交診斷。', diag:{ref:'RV1',types:['cold']}},
   ],
-  hints:['電路圖上 RV1 的第 3 腳接 GND（鋪銅）。','RV1 第 3 腳的零件腳有 10V，焊點卻是 0V：腳跟焊盤沒有接通。','翻到背面放大看 RV1 第 3 腳的焊點：灰暗、粗糙。'],
+  hint:'RV1 第 3 腳的零件腳有 10V，焊點卻是 0V：腳跟焊盤沒有接通。 翻到背面放大看 RV1 第 3 腳的焊點：灰暗、粗糙。',
 },
 { n:12, board:'relay', title:'真實模組：繼電器板', sub:'光耦合器與低電位觸發', real:true, faults:[{k:'opto_open',ref:'U1'}],
   symptom:'Arduino 送出 LOW 想讓繼電器動作，但紅色指示燈不亮，也聽不到「喀」一聲。綠色電源燈正常。',
@@ -1506,7 +1528,7 @@ const LEVELS=[
     {t:'<b>斷電</b>，轉<b>二極體檔</b>，量 U1 第 1 腳 → 第 2 腳（好的應該約 1.1V）。', chk:m=>m.mode==='DIODE'&&!m.plugged&&pair(m,'OPA','IN')},
     {t:'提交診斷。', diag:{ref:'U1',types:['damaged','open']}},
   ],
-  hints:['U1 是白色的 4 腳 IC，圓點旁邊是第 1 腳。','IN 是 LOW、第 1 腳卻有 5V：電流沒有流過 LED。','光耦合器內部 LED 老化或被過電流燒斷很常見。'],
+  hint:'IN 是 LOW、第 1 腳卻有 5V：電流沒有流過 LED。 光耦合器內部 LED 老化或被過電流燒斷很常見。',
 },
 ];
 const SAFETY=`<h3>家電維修的安全守則（一定要記住）</h3><ul>
@@ -1534,7 +1556,7 @@ const APP_LEVELS=[
     {t:'一段一段縮小範圍：量<b>插頭 L 腳</b>到<b>過載保護器 CB1 的進線端子</b>。', chk:m=>m.mode==='CONT'&&!m.plugged&&m.red&&m.black&&m.red.net==='L'&&m.black.net==='L'&&isOL(m)},
     {t:'提交診斷（位置選「電線」）。', diag:{seg:'L#0'}},
   ],
-  hints:['牆壁插座 L–N 約 110V、N–G 接近 0V，所以插座是好的。','插頭 L 腳到 S1 不通，問題在中間：電線、保護器、開關都有可能。','插頭 L 腳到 CB1 進線端子就不通了：是電源線裡的火線斷了。'],
+  hint:'插頭 L 腳到 S1 不通，問題在中間：電線、保護器、開關都有可能。 插頭 L 腳到 CB1 進線端子就不通了：是電源線裡的火線斷了。',
 },
 { n:14, board:'kettle', appliance:true, title:'家電：電熱水壺', sub:'溫度保險絲燒斷', faults:[{k:'open',ref:'FU1'}], start:{plugged:true},
   symptom:'按下開關，指示燈會亮，可是水一直不會熱。前一次有人忘了加水就按了開關。',
@@ -1557,7 +1579,7 @@ const APP_LEVELS=[
     {t:'量<b>溫度保險絲 FU1</b> 兩端。', chk:m=>m.mode==='CONT'&&!m.plugged&&across(m,'FU1')},
     {t:'提交診斷。', diag:{ref:'FU1',types:['open']}},
   ],
-  hints:['電熱盤量到約 8Ω，是好的。','溫控器會嗶，溫度保險絲不會。','乾燒讓溫度保險絲熔斷了。要換同溫度（216°C）的新品，不能直接接起來。'],
+  hint:'溫控器會嗶，溫度保險絲不會。 乾燒讓溫度保險絲熔斷了。要換同溫度（216°C）的新品，不能直接接起來。',
   reveal:'乾燒讓溫度保險絲熔斷。修理時要換同規格的溫度保險絲，並提醒使用者不要空燒。',
 },
 { n:15, board:'dryer', appliance:true, title:'家電：吹風機', sub:'馬達不轉，熱風變熱爐', faults:[{k:'open',ref:'M1'}], start:{plugged:true},
@@ -1580,7 +1602,7 @@ const APP_LEVELS=[
     {t:'轉<b>二極體檔</b>，量<b>橋式整流 BR1</b>：紅棒接「−」、黑棒接「+」。', chk:m=>m.mode==='DIODE'&&!m.plugged&&pair(m,'DCN','DCP')},
     {t:'提交診斷。', diag:{ref:'M1',types:['damaged','open']}},
   ],
-  hints:['BR1 的二極體量起來正常（約 1.1V）。','馬達 M1 兩端是 OL。','吹風機的小馬達碳刷磨完很常見，直接換同電壓的馬達。'],
+  hint:'馬達 M1 兩端是 OL。 吹風機的小馬達碳刷磨完很常見，直接換同電壓的馬達。',
   reveal:'馬達碳刷磨損造成開路。換馬達後，也要檢查溫度保險絲有沒有被燒斷。',
 },
 { n:16, board:'fan', appliance:true, title:'家電：電風扇', sub:'嗡嗡叫不轉：運轉電容', faults:[{k:'weak',ref:'C1'}], start:{plugged:true},
@@ -1605,7 +1627,7 @@ const APP_LEVELS=[
     {t:'轉到<b>電容檔 ⊣⊢</b>，量 <b>C1</b>。外殼標示 1.5µF。', chk:m=>m.mode==='CAP'&&!m.plugged&&across(m,'C1')},
     {t:'提交診斷。', diag:{ref:'C1',types:['weak','damaged']}},
   ],
-  hints:['兩組線圈的電阻都正常。','C1 只量到約 0.15µF，只剩標示值的十分之一。','換一顆同容量、同耐壓（1.5µF 450V）的運轉電容。'],
+  hint:'C1 只量到約 0.15µF，只剩標示值的十分之一。 換一顆同容量、同耐壓（1.5µF 450V）的運轉電容。',
   reveal:'運轉電容衰退（只剩約 0.15µF）。換新電容後扇葉就能自己啟動。',
 },
 ];
@@ -1638,7 +1660,7 @@ const APP_LEVELS2=[
     {t:'再量 <b>C–FAN</b>（標示 5µF）。', chk:m=>m.mode==='CAP'&&!m.plugged&&pairAny(m,'LF','FANC')},
     {t:'提交診斷。', diag:{ref:'C1',types:['weak','damaged']}},
   ],
-  hints:['壓縮機三組線圈都正常。','C–FAN 約 5µF 是好的；C–HERM 只剩 3.5µF。','換一顆同規格（35＋5µF、370V 以上）的雙聯電容。'],
+  hint:'C–FAN 約 5µF 是好的；C–HERM 只剩 3.5µF。 換一顆同規格（35＋5µF、370V 以上）的雙聯電容。',
   reveal:'雙聯電容的 HERM（壓縮機）那一半衰退到只剩約 3.5µF，壓縮機無法啟動，過載保護器反覆跳開。',
 },
 { n:18, board:'washer', appliance:true, title:'家電：直立式洗衣機', sub:'脫水不轉也不排水：上蓋安全開關', faults:[{k:'swfail',ref:'LS1'}], start:{plugged:true},
@@ -1665,7 +1687,7 @@ const APP_LEVELS2=[
     {t:'轉 <b>Ω</b> 檔，量<b>排水電磁閥 DV1</b> 的線圈。', chk:m=>m.mode==='OHM'&&!m.plugged&&across(m,'DV1')},
     {t:'提交診斷。', diag:{ref:'LS1',types:['damaged']}},
   ],
-  hints:['排水閥線圈約 1.2kΩ，是好的。','上蓋蓋好時，LS1 應該導通（嗶），現在卻是 OL。','上蓋安全開關的接點壞了，要換新的，不可以把它短路。'],
+  hint:'上蓋蓋好時，LS1 應該導通（嗶），現在卻是 OL。 上蓋安全開關的接點壞了，要換新的，不可以把它短路。',
   reveal:'上蓋安全開關接點損壞，蓋子蓋好也不會導通，脫水電路被切斷。換新開關即可，切勿短路跳過。',
 },
 ];
@@ -1695,7 +1717,7 @@ const APP_LEVELS3=[
       explain:'好的開關按下時應該接近 0Ω（會嗶）。SW1 斷開時，電表的電流會從 X 經過保溫溫控器、保溫電熱、N、電熱盤繞回 H：202 + 17 ≈ 219Ω。在電路上量零件，常常會量到這種「旁邊繞過來」的路。'}},
     {t:'提交診斷。', diag:{ref:'SW1',types:['damaged']}},
   ],
-  hints:['電熱盤約 17Ω、溫度保險絲會嗶，都是好的。','開關按下時，SW1 兩端應該接近 0Ω（會嗶）。現在沒有嗶，量到的 219Ω 是繞過保溫電熱和電熱盤的另一條路。','磁鋼開關的接點燒壞了，要換一組磁鋼限溫開關。'],
+  hint:'開關按下時，SW1 兩端應該接近 0Ω（會嗶）。現在沒有嗶，量到的 219Ω 是繞過保溫電熱和電熱盤的另一條路。 磁鋼開關的接點燒壞了，要換一組磁鋼限溫開關。',
   reveal:'磁鋼限溫開關的接點燒黑氧化，按下去也不導通。電熱盤沒有電，只剩保溫電熱在加熱。',
 },
 { n:20, board:'vacuum', appliance:true, title:'家電：臥式吸塵器', sub:'完全不會動：收線器滑環', faults:[{k:'ring',ref:'RL1'}], start:{plugged:true},
@@ -1720,7 +1742,7 @@ const APP_LEVELS3=[
     {t:'再量收線器的 <b>L 進到 L 出</b>。', chk:m=>m.mode==='CONT'&&!m.plugged&&pairAny(m,'L','LR')},
     {t:'提交診斷。', diag:{ref:'RL1',types:['damaged','open']}},
   ],
-  hints:['馬達 F1–F2 約 7.8Ω，是好的。','收線器的 N 滑環會嗶，L 滑環卻是 OL。','收線器 L 滑環的彈片磨損、接觸不良。清潔滑環、更換彈片或整組收線器。'],
+  hint:'收線器的 N 滑環會嗶，L 滑環卻是 OL。 收線器 L 滑環的彈片磨損、接觸不良。清潔滑環、更換彈片或整組收線器。',
   reveal:'收線器的 L 滑環彈片磨損，滑環和彈片接觸不良，電送不到開關和馬達。',
 },
 { n:21, board:'fridge', appliance:true, title:'家電：雙門冰箱', sub:'越來越不冷、結滿霜：除霜電熱', faults:[{k:'open',ref:'DH1'}], start:{plugged:true},
@@ -1750,7 +1772,7 @@ const APP_LEVELS3=[
     {t:'量 DH1 之前，先把<b>計時器轉回「冷卻」</b>，讓計時器馬達不要並聯進來。再轉 <b>Ω</b> 檔量<b>除霜電熱管 DH1</b>。', chk:m=>m.mode==='OHM'&&!m.plugged&&m.ext.defrost!==1&&across(m,'DH1')},
     {t:'提交診斷。', diag:{ref:'DH1',types:['open']}},
   ],
-  hints:['除霜溫控器和除霜保險絲都會嗶，是好的。','計時器在「除霜」時，量 DH1 會繞過計時器馬達讀到 8kΩ；切回「冷卻」後，DH1 應該約 75Ω，現在是 OL。','除霜電熱管燒斷了，換一支同規格的。換之前先把冰融掉。'],
+  hint:'計時器在「除霜」時，量 DH1 會繞過計時器馬達讀到 8kΩ；切回「冷卻」後，DH1 應該約 75Ω，現在是 OL。 除霜電熱管燒斷了，換一支同規格的。換之前先把冰融掉。',
   reveal:'除霜電熱管燒斷，冰箱沒辦法除霜，蒸發器整片結冰、風吹不過去，冰箱越來越不冷。',
 },
 { n:22, board:'micro', appliance:true, title:'家電：微波爐', sub:'會轉會亮就是不熱：磁控管', faults:[{k:'open',ref:'MG1'}], start:{plugged:true},
@@ -1783,7 +1805,7 @@ const APP_LEVELS3=[
     {t:'切回<b>探棒</b>，轉 <b>Ω</b> 檔，量<b>磁控管本身</b>的兩個燈絲腳（點端子的金屬腳，不是拔下來的接線）。', chk:m=>m.mode==='OHM'&&!m.plugged&&both(m)&&[m.red,m.black].every(p=>p.ref==='MG1'&&p.kind==='lead'&&p.pin<=2)&&m.red.pin!==m.black.pin},
     {t:'提交診斷。', diag:{ref:'MG1',types:['open','damaged']}},
   ],
-  hints:['高壓電容約 1µF，是好的；高壓二極體用二極體檔本來就量不出來。','拔掉端子後，磁控管燈絲兩腳量到 OL，正常應該小於 1Ω。','磁控管燈絲斷了，要換一顆同型號的磁控管。'],
+  hint:'拔掉端子後，磁控管燈絲兩腳量到 OL，正常應該小於 1Ω。 磁控管燈絲斷了，要換一顆同型號的磁控管。',
   reveal:'磁控管燈絲斷路。變壓器和其他零件都有電，但磁控管發不出微波，食物不會熱。',
 },
 ];
@@ -3349,10 +3371,6 @@ $('#btnLevels').onclick=()=>showLevelSelect();
 $('#btnHelp').onclick=()=>showModal(`<h2>操作說明</h2>${OPS}<h3>檔位</h3><ul><li><b>V⎓</b> 直流電壓（通電量，並聯）</li><li><b>V~</b> 交流電壓（量家電的 110V 插座）</li><li><b>Ω</b> 電阻（斷電量）</li><li><b>·)))</b> 通路，低於 40Ω 會嗶（斷電量）</li><li><b>➝|</b> 二極體順向壓降（斷電量）</li><li><b>⊣⊢</b> 電容量（斷電、先放電再量）</li><li><b>mA</b> 電流：要把電路斷開、讓電流「穿過」電表，不能跨在電源上</li></ul><h3>工具</h3><ul><li><b>烙鐵</b>：點零件的腳或焊點可拆焊，讓那隻腳離開焊盤；再點一次補焊。</li><li><b>顯示電流</b>：走線上的黃色箭頭表示電流方向（傳統電流，從 + 流向 −），跑得越快電流越大。</li><li><b>翻到背面</b>：把板子翻過來，看背面走線與穿孔零件的焊點。</li><li><b>家電外殼</b>：點外殼（或下方「外殼」按鈕）拆開／裝回。插頭插著時拆不開。冷氣機的模式旋鈕、洗衣機的程式旋鈕與上蓋，裝著外殼時也能直接點。</li><li><b>電路圖</b>：左側面板的按鈕，會在 3D 板子旁邊並排打開。游標移到電路圖的零件或線上，板子會標出位置（零件畫框加箭頭、整條線發亮）；點一下零件會飛過去。反過來，在板子上移動游標，電路圖也會標出對應的符號；紅黑探棒的位置也會顯示在電路圖上，點一下標記，鏡頭就會飛到板子上的探棒位置並閃一下。電路圖標題列的「定位：開／關」可以關掉這些對照標示和鏡頭移動。電路圖可以用滾輪或 ＋／− 縮放、拖曳平移、雙擊放大，「適合」回到整張；標題列可以拖曳移動，左邊、下方邊緣和下方兩個角可以拉大縮小面板。</li></ul><div class="modal-btns"><button class="primary" id="mOk">知道了</button></div>`,()=>{ $('#mOk').onclick=closeModal; });
 $('#btnLesson').onclick=()=>showLesson(false);
 $('#btnSch').onclick=()=>openSchPanel(schPanel.hidden);
-$('#btnHint').onclick=()=>{
-  const L=state.level; if(!L||!L.hints||state.hintIdx>=L.hints.length){ toast('沒有更多提示了。'); return; }
-  state.hintIdx++; penalty(5); renderHints();
-};
 $('#btnDiag').onclick=()=>showDiag();
 $('#btnBook').onclick=()=>showHandbook();
 $('#btnGiveUp').onclick=()=>{ if(state.done) return; showModal(`<h2>看答案？</h2><p>會直接公布故障位置，並回顧你目前的量測。這題不計分，也不算找出這個故障。</p><div class="modal-btns"><button id="gNo">再量量看</button><button class="primary" id="gYes">看答案</button></div>`,()=>{ $('#gNo').onclick=closeModal; $('#gYes').onclick=()=>{ closeModal(); state.taskIdx=1; renderTasks(); finishLevel(true); }; }); };
@@ -3383,7 +3401,7 @@ function refreshHud(){
   if(state.B.comps.some(c=>c.type==='HVCAP')&&state.shellOpen&&!state.plugged) btn(state.hvCharge?'⚡ 高壓電容放電':'電容已放電',!state.hvCharge,dischargeHV,'用有絕緣把手的螺絲起子，把高壓電容兩端和機殼短接放電');
   if(ctl.includes('pot')) state.B.comps.filter(c=>c.type==='POT').forEach(c=>{ btn(`${c.ref} ↺`,false,()=>turnPot(c.ref,-0.03),'逆時針轉可調電阻'); btn(`${c.ref} ↻`,false,()=>turnPot(c.ref,0.03),'順時針轉可調電阻'); });
   if(!state.B.def.appliance) btn(state.flipped?'翻回正面':'翻到背面',state.flipped,()=>setFlip(!state.flipped),'把板子翻過來看背面');
-  $('#score').textContent=state.score;
+  $('#score').textContent=state.score; renderHint();
 }
 function toast(msg,kind=''){ const el=document.createElement('div'); el.className='toast '+kind; el.textContent=msg; $('#toasts').appendChild(el); setTimeout(()=>el.remove(),3800); while($('#toasts').children.length>3) $('#toasts').firstChild.remove(); }
 function penalty(n,msg){ state.score=Math.max(10,state.score-n); $('#score').textContent=state.score; if(msg) toast(`${msg}（−${n} 分）`,'bad'); }
@@ -3401,7 +3419,7 @@ function checkTasks(){
   }
 }
 function completeTask(){
-  state.taskIdx++; renderTasks();
+  state.taskIdx++; lastMove=performance.now(); renderTasks();
   if(state.taskIdx>=state.level.tasks.length) finishLevel(); else toast('✓ 完成！','ok');
 }
 function renderTasks(){
@@ -3421,15 +3439,11 @@ function renderTasks(){
   const cur=ol.querySelector('li.cur'); const ct=curTask(); // on a phone the list sits below the meter, so the step is repeated above it
   $('#curTask').innerHTML=!ct?'全部完成！':ct.quiz?`<b>小測驗：</b>${ct.quiz.q}（往下滑作答）`:ct.t+(ct.diag?'（「提交診斷」在下方）':'');
   if(cur&&(innerWidth>820||ct.quiz)&&ol.closest('#side')) cur.scrollIntoView({block:'nearest',behavior:'smooth'});
+  renderHint();
 }
 function answerQuiz(t,k,box){
   if(k===t.quiz.ans){ toast('答對了！','ok'); completeTask(); }
   else { penalty(5,'再想一想'); box.querySelectorAll('button')[k].disabled=true; }
-}
-function renderHints(){
-  const L=state.level, hb=$('#hintBox');
-  if(!state.hintIdx){ hb.hidden=true; return; }
-  hb.hidden=false; hb.innerHTML=L.hints.slice(0,state.hintIdx).map((h,i)=>`<p><b>提示 ${i+1}：</b>${h}</p>`).join('');
 }
 
 function showModal(html,onMount,dismissable=true){ const m=$('#modal'); $('#sheet').classList.remove('wide'); $('#sheet').innerHTML=html; m.hidden=false; m.scrollTop=0; $('#sheet').scrollTop=0; m.onclick=e=>{ if(dismissable&&e.target===m) closeModal(); }; if(onMount) onMount(); const f=$('#sheet').querySelector('button.primary'); if(f) f.focus({preventScroll:true}); m.scrollTop=0; $('#sheet').scrollTop=0; }
@@ -3472,8 +3486,8 @@ function loadSave(){ try{ return JSON.parse(localStorage.getItem('pcbsim.v1')||'
 function saveBest(n,score){ try{ const s=loadSave(); s.best=s.best||{}; if(!s.best[n]||s.best[n]<score) s.best[n]=score; localStorage.setItem('pcbsim.v1',JSON.stringify(s)); }catch(e){} }
 
 function finishLevel(gaveUp){
-  state.done=true; const L=state.level;
-  const run=L.random?{B:state.B,fault:L.fault,syms:L.syms,log:state.log||[]}:null;
+  state.done=true; const L=state.level, H=state.hint; renderHint();
+  const run=L.random?{B:state.B,fault:L.fault,syms:L.syms,log:state.log, base:L.base}:null;
   if(!gaveUp){ if(!L.practice) saveBest(L.n,state.score); if(L.random) saveFound(L.board,L.fault,state.score); }
   const last=LEVELS[LEVELS.length-1].n;
   setTimeout(()=>{
@@ -3486,7 +3500,7 @@ function finishLevel(gaveUp){
     const next=L.practice?`<button class="primary" id="rNext">同一台再一題</button>`:L.challenge?`<button class="primary" id="rNext">下一題</button>`:L.n<last?`<button class="primary" id="rNext">下一關</button>`:`<button class="primary" id="rNext">挑戰模式</button>`;
     showModal(`<div class="eyebrow">${lvLabel(L)}${gaveUp?' · 看了答案':' 完成'}</div><h2>${L.title}</h2>
       ${gaveUp?'':`<div style="display:flex;align-items:center;gap:22px;margin:12px 0"><div class="result-big">${state.score}</div><div class="stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div></div>`}
-      ${L.reveal?`<p>${L.reveal}</p>`:''}<p>故障已經修好，關掉這個視窗就能看到${state.B.def.appliance?'家電':'板子'}恢復正常的樣子。${L.random?'':`這關你做了 ${state.measCount} 次量測。`}</p>
+      ${L.reveal?`<p>${L.reveal}</p>`:''}<p>故障已經修好，關掉這個視窗就能看到${state.B.def.appliance?'家電':'板子'}恢復正常的樣子。${L.random?'':`這關你做了 ${state.measCount} 次量測。`}${H.uses?`用了 ${H.uses} 次提示，扣 ${H.spent} 分。`:''}</p>
       ${run?'<div id="review"><h3>你的查修過程</h3><p class="lead">分析中…</p></div>':''}
       <div class="modal-btns"><button id="rMenu">關卡選單</button><button id="rAgain">${L.practice?'換一台':L.challenge?'結束':'重玩'}</button>${next}</div>`,()=>{
       $('#rMenu').onclick=()=>showLevelSelect();
@@ -3521,7 +3535,7 @@ function resetState(boardId){
   state.ext={}; if((state.B.def.controls||[]).includes('IN')) state.ext.IN='HIGH'; if((state.B.def.controls||[]).includes('light')) state.ext.light='bright'; if((state.B.def.controls||[]).includes('speed')) state.ext.speed=3; if((state.B.def.controls||[]).includes('mode')) state.ext.mode=2; if((state.B.def.controls||[]).includes('prog')) state.ext.prog=1; if((state.B.def.controls||[]).includes('door')) state.ext.door='closed'; if((state.B.def.controls||[]).includes('defrost')) state.ext.defrost=0; state.hvCharge=state.B.comps.some(c=>c.type==='HVCAP'); state.liveInsideWarned=false; state.shellOpen=false; waterLevel=0;
   state.pot={...(state.B.def.pot||{})}; state.relay={}; state.flipped=false;
   state.plugged=true; state.mode='OFF'; state.red=null; state.black=null; state.meterFuse=false; state.tool='probe'; state.selProbe='red';
-  state.taskIdx=0; state.score=100; state.hintIdx=0; state.ohmPenalty=false; state.done=false; state.measCount=0; state.log=null;
+  state.taskIdx=0; state.score=100; state.hint=newHint(); state.log=[]; lastMove=performance.now(); state.ohmPenalty=false; state.done=false; state.measCount=0;
   dialTarget=deg(150-90);
 }
 function applyLevelUI(ticket){
@@ -3530,7 +3544,7 @@ function applyLevelUI(ticket){
   $('#lvTitle').textContent=L.title; $('#lvSub').textContent=`${L.sub}　·　${state.B.def.name}`;
   $('#symptom').textContent=L.symptom; $('#ticketNo').textContent=ticket;
   $('#infoText').textContent='點一下零件本體，這裡會顯示它的資料與腳位。'; $('#infoChips').innerHTML='';
-  renderTasks(); renderHints();
+  renderTasks();
 }
 function startLevel(n){
   const L=LEVELS.find(l=>l.n===n); state.level=L; state.challenge=false;
@@ -3598,7 +3612,7 @@ function logReading(rd){
   const key=useless?'':[rd.mode,state.red.node,state.black.node,[...state.lifted].sort(),JSON.stringify(state.sw),JSON.stringify(state.ext),JSON.stringify(state.pot),state.plugged,state.faults.length].join('|');
   if(last&&last.end==null){ if(last.key===key) return; last.end=now; if(now-last.at<LOG_MIN_MS) L.pop(); }
   if(useless) return;
-  L.push({ key, at:now, end:null, rd:{...rd}, snap:{ B:state.B, mode:state.mode, red:state.red, black:state.black, lifted:new Set(state.lifted), sw:{...state.sw}, ext:{...state.ext}, pot:{...state.pot}, relay:{...state.relay}, plugged:state.plugged, meterFuse:state.meterFuse }, dyn:state.faults.some(f=>f.dyn) });
+  L.push({ key, at:now, end:null, rd:{...rd}, snap:snapNow(), dyn:state.faults.some(f=>f.dyn) });
 }
 /* what the meter would show in the same setup if the board had these faults instead */
 function readingUnder(snap,faults){
@@ -3654,44 +3668,58 @@ function measurementMenu(B,sc=B.def.scen[0]||{}){
 
 /* replays the log against every possible fault. Works in slices so the page never freezes. */
 let reviewToken=0;
-async function reviewRun(run,onSteps){
-  const token=++reviewToken, {B,fault,log,syms}=run;
-  let t0=performance.now();
-  const rest=async()=>{ if(performance.now()-t0>28){ await new Promise(r=>setTimeout(r,0)); if(token!==reviewToken) throw new Error('cancelled'); t0=performance.now(); } };
-  const want=syms.join('|'), start=[];
+// long searches run in slices so the page never freezes; live() going false stops them
+const slicer=live=>{ let t0=performance.now(); return async()=>{ if(performance.now()-t0>28){ await new Promise(r=>setTimeout(r,0)); if(!live()) throw new Error('cancelled'); t0=performance.now(); } }; };
+/* every fault that would give the customer's complaint */
+async function possibleFaults({B,fault,syms},rest){
+  const want=syms.join('|'), start=[], dyn=new Map();
   for(const f of allCandidates(B)){ if(faultKey(f)===faultKey(fault)||symptomsFor(B.id,[f]).join('|')===want) start.push(f); await rest(); }
-  const dyn=new Map(); for(const f of start){ dyn.set(f,dynOf(B,f)); await rest(); }
-  const isTrue=f=>faultKey(f)===faultKey(fault);
+  for(const f of start){ dyn.set(f,dynOf(B,f)); await rest(); }
+  return {start,dyn};
+}
+/* drops the faults that contradict a reading, one logged reading at a time */
+async function narrow({fault,log},{start,dyn},rest){
   let alive=start; const steps=[];
   for(const e of log){
     const good=readingUnder(e.snap,[]); await rest();
     const step={ e, good, bad:e.rd.warn, before:locsOf(alive).size, odd:!e.rd.warn&&!sameReading(e.rd,good) };
-    if(!e.rd.warn){ const was=alive; const next=[]; for(const f of alive){ if(isTrue(f)||sameReading(readingUnder(e.snap,e.dyn?[f,...dyn.get(f)]:[f]),e.rd)) next.push(f); await rest(); } alive=next;
+    if(!e.rd.warn){ const was=alive; const next=[]; for(const f of alive){ if(faultKey(f)===faultKey(fault)||sameReading(readingUnder(e.snap,e.dyn?[f,...dyn.get(f)]:[f]),e.rd)) next.push(f); await rest(); } alive=next;
       const solid=l=>locsOf(l.filter(f=>f.k!=='cold')), now=solid(next), all=locsOf(next); step.ruled=[...solid(was)].filter(l=>!now.has(l)&&all.has(l)); } // the part is cleared, its joints are not
     step.after=locsOf(alive).size; steps.push(step);
   }
-  const left=[...locsOf(alive)];
-  if(onSteps) onSteps({startN:locsOf(start).size,steps,left,route:null});
-  // a short route: always take the measurement that splits the remaining suspects best
-  const sc=B.def.scen.find(x=>symptomsFor(B.id,[fault],x).length), menu=measurementMenu(B,sc), route=[];
-  let pool=start.filter(f=>isTrue(f)||f.k!=='cold'||!start.some(g=>g.k!=='cold'&&faultLoc(g)===faultLoc(f))); const memo=new Map(), volts=new Map();
-  const get=(m,f)=>{ let r=memo.get(m); if(!r) memo.set(m,r=new Map()); let v=r.get(f); if(!v){ const fs=f?[f,...dyn.get(f)]:[]; if(m.snap.mode==='VDC'){ if(!volts.has(f)) volts.set(f,solveUnder(m.snap,fs)); v=voltsOn(m.snap,volts.get(f)); } else v=readingUnder(m.snap,fs); r.set(f,v); } return v; };
-  const truth=start.find(isTrue);
-  while(locsOf(pool).size>1&&route.length<9){
-    const total=locsOf(pool).size; let best=null, bs=total-0.01;
-    for(const lift of [false,true]){
-      if(best) break;
-      for(const m of menu){
-        if(m.joint||!!m.lift!==lift||(lift&&!pool.some(f=>faultLoc(f)===m.ref))) continue; // a joint is checked last, to confirm
-        const buckets=[]; for(const f of pool){ const r=get(m,f); let b=buckets.find(x=>sameReading(x.r,r)); if(!b) buckets.push(b={r,l:new Set()}); b.l.add(faultLoc(f)); await rest(); }
-        if(buckets.length<2) continue;
-        const s=buckets.reduce((a,b)=>a+b.l.size*b.l.size,0)/buckets.reduce((a,b)=>a+b.l.size,0)*(m.ref[0]==='~'?1.12:1); // parts first, wires second
-        if(s<bs-1e-6){ bs=s; best=m; }
-      }
+  return {alive,steps};
+}
+/* what measurement m would read if the board had fault f (cached; one solve gives every voltage) */
+function measurer(dyn){
+  const memo=new Map(), volts=new Map();
+  return (m,f)=>{ let r=memo.get(m); if(!r) memo.set(m,r=new Map()); let v=r.get(f);
+    if(!v){ const fs=f?[f,...dyn.get(f)]:[]; if(m.snap.mode==='VDC'){ if(!volts.has(f)) volts.set(f,solveUnder(m.snap,fs)); v=voltsOn(m.snap,volts.get(f)); } else v=readingUnder(m.snap,fs); r.set(f,v); } return v; };
+}
+/* the measurement that splits the remaining suspects best: plain ones first, then one leg off, then across a joint */
+async function pickNext(menu,pool,get,rest){
+  const total=locsOf(pool).size; let best=null, bs=total-0.01;
+  for(const pass of ['plain','lift','joint']){
+    if(best) break;
+    for(const m of menu){
+      if((m.joint?'joint':m.lift?'lift':'plain')!==pass||(pass==='lift'&&!pool.some(f=>faultLoc(f)===m.ref))||(pass==='joint'&&!pool.some(f=>f.k==='cold'&&`${f.ref}.${f.pin}`===m.joint))) continue;
+      const buckets=[]; for(const f of pool){ const r=get(m,f); let b=buckets.find(x=>sameReading(x.r,r)); if(!b) buckets.push(b={r,l:new Set()}); b.l.add(faultLoc(f)); await rest(); }
+      if(buckets.length<2) continue;
+      const s=buckets.reduce((a,b)=>a+b.l.size*b.l.size,0)/buckets.reduce((a,b)=>a+b.l.size,0)*(m.ref[0]==='~'?1.12:1); // parts first, wires second
+      if(s<bs-1e-6){ bs=s; best=m; }
     }
-    if(!best) break;
+  }
+  return best;
+}
+async function reviewRun(run,onSteps){
+  const token=++reviewToken, {B,fault,syms}=run, rest=slicer(()=>token===reviewToken), base=run.base||await possibleFaults(run,rest), {start,dyn}=base;
+  const {alive,steps}=await narrow(run,base,rest), left=[...locsOf(alive)], isTrue=f=>faultKey(f)===faultKey(fault);
+  if(onSteps) onSteps({startN:locsOf(start).size,steps,left,route:null});
+  const sc=B.def.scen.find(x=>symptomsFor(B.id,[fault],x).length), menu=measurementMenu(B,sc), route=[], get=measurer(dyn), truth=start.find(isTrue);
+  let pool=start.filter(f=>isTrue(f)||f.k!=='cold'||!start.some(g=>g.k!=='cold'&&faultLoc(g)===faultLoc(f)));
+  while(locsOf(pool).size>1&&route.length<9){
+    const best=await pickNext(menu,pool,get,rest); if(!best) break;
     const r=get(best,truth), next=pool.filter(f=>sameReading(get(best,f),r));
-    if(locsOf(next).size===total) break;
+    if(locsOf(next).size===locsOf(pool).size) break;
     pool=next; route.push({m:best,r,good:get(best,null),left:locsOf(pool).size});
   }
   const lastOdd=route.length&&!sameReading(route[route.length-1].r,route[route.length-1].good)&&route[route.length-1].m.ref===faultLoc(fault);
@@ -3751,19 +3779,287 @@ function startRandom(only){
   lastFault=boardId+faultKey(fault);
   const B=makeRuntimeBoard(boardId); state.B=B;
   const diag=fault.k==='trace'?{seg:fault.seg}:{ref:fault.ref,types:FAULT_TYPES[fault.k]};
-  const app=!!B.def.appliance, where=fault.k==='trace'?`某一條${app?'電線':'走線'}`:fault.ref, symptom='客戶描述：'+sym.join(' ');
-  const hints=app
-    ?['先拔掉插頭、拆開外殼，打開電路圖。從插頭的 L 腳開始，用通路檔沿著不正常的那條路一段一段往後量，最後回到 N 腳。','開關、保險絲、溫控器應該會嗶；電熱元件和馬達線圈應該有固定的電阻；馬達會嗡嗡叫但不轉，就用電容檔量電容。',`故障在${fault.k==='trace'?'':' '}${where}${fault.k==='trace'?'上':' 附近'}。`]
-    :['先打開電路圖，找出不正常的那條路徑。通電，黑棒放 GND，沿著路徑量電壓。','電壓突然掉到 0（或該掉沒掉）的地方，前一個元件或連線最可疑。記得背面也有走線。',`故障在${fault.k==='trace'?'':' '}${where}${fault.k==='trace'?'上':' 附近'}。`];
+  const app=!!B.def.appliance, symptom='客戶描述：'+sym.join(' ');
   const base=only?{...PRACTICE, title:`練習：${B.def.name}`, sub:'隨機故障、不列步驟',
     lesson:`<p class="lead">${symptom}</p><p>${app?'先想好要從哪裡開始，拔掉插頭再拆外殼量。':'可以先通電量電壓縮小範圍，再斷電確認。'}忘記零件的正常讀數時，打開右上角的<b>手冊</b>。</p>`}:CHALLENGE;
-  state.level={ ...base, random:true, board:boardId, fault, syms:sym, symptom, tasks:[{t:'找出故障，然後提交診斷。下一步量哪裡由你決定。', diag}], hints, reveal:`答案：${faultWhere(B,fault)}（${kindLabel(B,fault)}）。` };
+  state.level={ ...base, random:true, board:boardId, fault, syms:sym, symptom, tasks:[{t:'找出故障，然後提交診斷。下一步量哪裡由你決定。', diag}], reveal:`答案：${faultWhere(B,fault)}（${kindLabel(B,fault)}）。` };
   state.challenge=!only;
-  resetState(boardId); state.faults=[{...fault}]; state.log=[];
+  resetState(boardId); state.faults=[{...fault}];
   buildBoard(); placeProbeMesh('red'); placeProbeMesh('black');
   applyLevelUI(`No. ${B.def.code}-R${Math.floor(Math.random()*9000+1000)}`);
   update('load'); setCam(CAM_HOME); refreshSchPanel(); showLesson(true);
 }
+
+/* ---------- hints ---------- */
+/* What each guided step needs: "mode power red black extras". "." means it does not matter, "~" means the probes may be
+   swapped, "!" means exactly that pin (L: the lead itself, P: the pad), null is a quiz or a diagnosis. */
+const AIM={
+  1:['VDC .','VDC + J1.1 J1.2','VDC + TP1.1 J1.2','VDC + TP1.1 J1.2 SW1=0','VDC + LED1.1 LED1.2 SW1=1','VDC + R1.1 R1.2 SW1=1',null,'VDC + J1.2 J1.1'],
+  2:['VDC + TP2.1 J1.2','. -','OHM - R1.1 R1.2 ~','OHM - R3.1 R3.2 ~','OHM - R4.1 R4.2 ~',null],
+  3:['VDC + TP2.1 J1.2','. -','CONT - TP3.1 TP3.1','CONT - LED1.2! J1.2','CONT - LED2.2! J1.2',null],
+  4:['. -','DIODE .','DIODE - D1.1 D1.2','DIODE - D1.2 D1.1','DIODE - LED2.1 LED2.2','DIODE - LED1.1 LED1.2','DIODE - LED1.1L! LED1.2L! lift:LED1 ~',null],
+  5:['VDC . * J1.2','VDC + LED2.1 J1.2','VDC + R2.1! J1.2',null,'OHM - R2.1 R2.2 ~',null],
+  6:['VDC + J1.1 J1.2','VDC + TP1.1 J1.2','CONT - F1.1 F1.2 ~',null,'OHM/CONT - TP2.1 TP3.1 ~',null],
+  7:['VDC + TP1.1 J1.2','VDC + TP2.1 J1.2','VDC + U1.1P! J1.2','VDC + U1.1L! J1.2',null],
+  8:['. . SW2=1','VDC + Q1.2 J1.2 SW2=1',null,'DIODE - Q1.2 Q1.1','DIODE - Q1.2 Q1.3',null],
+  9:['VDC + J1.1 J1.2','VDC + J2.1 J1.2','VDC + R1.1! J1.2',null,'. . flip','CONT - C3.1 R1.1 ~ sweep',null],
+  10:['VDC + J1.3 J1.2 light=bright','VDC + U1.3 J1.2','VDC + U1.2 J1.2',null,'VDC + RV1.2! J1.2','OHM - RV1.1! RV1.2! ~',null],
+  11:['VDC + J1.1 J1.2','VDC + J2.1 J1.2','VDC + U1.1 J1.2',null,'. . flip','VDC + RV1.3L! J1.2',null],
+  12:['. . IN=LOW','VDC + J1.3 J1.2 IN=LOW','VDC + U1.1 J1.2 IN=LOW','VDC + U1.1 U1.2 IN=LOW',null,'DIODE - U1.1 U1.2',null],
+  13:['VAC .','VAC . AC.1 AC.2 ~','VAC . AC.2 AC.3 ~','VAC + S1.1 S1.2 ~','. -','. . shell','CONT - P1.1 S1.1 ~','CONT - P1.1 CB1.1 ~ sweep',null],
+  14:['. -','. . shell','OHM - P1.1 P1.2 ~ SW1=1',null,'OHM - EH1.1 EH1.2 ~','CONT - ST1.1 ST1.2 ~','CONT - FU1.1 FU1.2 ~',null],
+  15:['. -','. . shell','OHM - P1.1 P1.2 ~ SW1=1',null,'OHM - M1.1 M1.2 ~','DIODE - BR1.4 BR1.3',null],
+  16:['. -','. . shell','OHM - P1.1 P1.2 ~ speed=3','OHM - M1.1 M1.5 ~',null,'VDC - C1.1 C1.2 ~','CAP - C1.1 C1.2 ~',null],
+  17:['. -','. . shell','OHM - CM1.1 CM1.3 ~','OHM - CM1.1 CM1.2 ~','OHM - CM1.2 CM1.3 ~',null,'VDC - C1.1 C1.2 ~','CAP - C1.1 C1.2 ~','CAP - C1.1 C1.3 ~',null],
+  18:['. . prog=3','. -','. . shell','OHM - P1.1 P1.2 ~ prog=3',null,'CONT - LS1.1 LS1.2 ~ LS1=1','OHM - DV1.1 DV1.2 ~',null],
+  19:['. . SW1=1','. -','. . shell','OHM - EH1.1 EH1.2 ~',null,'CONT - FU1.1 FU1.2 ~','CONT - SW1.1 SW1.2 ~ SW1=1',null,null],
+  20:['. -','. . shell','OHM - P1.1 P1.2 ~ SW1=1',null,'OHM - M1.1 M1.4 ~','CONT - RL1.2 RL1.4 ~','CONT - RL1.1 RL1.3 ~',null],
+  21:['. -','. . shell','. . defrost=1','OHM - P1.1 P1.2 ~ defrost=1 door=closed',null,'CONT - DB1.1 DB1.2 ~','CONT - DF1.1 DF1.2 ~','OHM - DH1.1 DH1.2 ~ defrost=0',null],
+  22:['. + door=closed TM1=1','. -','. . shell','. - hv','CAP - C1.1 C1.2 ~','DIODE - HD1.1 HD1.2 ~',null,'OHM - MG1.1 MG1.2 ~',null,'. - lift:MG1','OHM - MG1.1L! MG1.2L! ~',null],
+};
+function aimSpot(B,txt){
+  const [,ref,pin,k,ex]=/^(\w+)\.(\d+)([LP]?)(!?)$/.exec(txt), p=B.byRef[ref].pins[pin-1];
+  return { ref, pin:+pin, kind:k==='L'?'lead':k==='P'?'pad':null, exact:!!ex, node:k==='L'?p.lead:p.pad, net:p.net, label:endLabel(`${ref}.${pin}`) };
+}
+const insideShell=(B,a)=>!!B.def.appliance&&[a.red,a.black].some(p=>p&&!['AC','P1','S1','S2'].includes(p.ref));
+function parseAim(B,txt){
+  const tk=txt.split(' '), a={ modes:tk[0]==='.'?null:tk[0].split('/'), plugged:tk[1]==='.'?null:tk[1]==='+', want:{}, red:null, black:null }, pins=[];
+  for(const t of tk.slice(2)){
+    if(t==='~') a.any=true; else if(['shell','flip','hv','sweep'].includes(t)) a[t]=true;
+    else if(t.startsWith('lift:')) a.lift=t.slice(5);
+    else if(t.includes('=')){ const [k,v]=t.split('='); a.want[k]=B.byRef[k]?v==='1':/^\d+$/.test(v)?+v:v; }
+    else pins.push(t==='*'?null:aimSpot(B,t));
+  }
+  [a.red=null,a.black=null]=pins;
+  if(a.red&&a.black&&a.red.net===a.black.net&&a.red.node!==a.black.node) a.red.exact=a.black.exact=true; // two ends of one wire: the net alone cannot tell them apart
+  if(insideShell(B,a)) a.shell=true;
+  return a;
+}
+/* the same shape for a measurement the review engine picked */
+function menuAim(B,m,alive=[]){
+  // a net that may be broken reads differently at each end, so there the probe has to sit on the exact pin
+  const doubt=new Set(alive.map(f=>f.seg?f.seg.split('#')[0]:f.k==='cold'?(B.byRef[f.ref].pins[f.pin-1]||{}).net:null));
+  const s=m.snap, want={}, app=!!B.def.appliance, spot=p=>{
+    const [ref,pin]=p.node.split('.'), part=!!B.byRef[ref], lead=/L$/.test(p.node), byNode=!!m.joint||lead||!part;
+    return { ref:part?ref:null, pin:parseInt(pin)||null, kind:part&&byNode?(lead?'lead':'pad'):null, byNode, exact:!byNode&&(doubt.has(p.net)||s.red.net===s.black.net), node:p.node, net:p.net,
+      label:p.label+(part&&byNode?(lead?(app?' 的零件端子':' 的零件腳'):(app?' 的接線端子':' 的焊盤')):'') };
+  };
+  B.comps.forEach(c=>{ if(c.ref in s.sw) want[c.ref]=s.sw[c.ref]; });
+  for(const k in s.ext) if(s.plugged||!['IN','light'].includes(k)) want[k]=s.ext[k];
+  const a={ modes:s.mode==='CONT'?['CONT','OHM']:[s.mode], plugged:s.plugged, want, red:spot(s.red), black:spot(s.black), any:!['DIODE','VDC'].includes(s.mode), lift:m.lift?m.ref:null, tidy:true, label:m.label };
+  if(insideShell(B,a)) a.shell=true;
+  return a;
+}
+const WANT_NAME={ IN:[' IN 訊號',v=>v], light:['環境光',v=>v==='dark'?'遮住':'明亮'], mode:['模式',v=>['關','送風','冷氣'][v]], prog:['程式',v=>['停止','進水','洗衣','脫水'][v]], speed:['段速',v=>v], door:['門',v=>v==='open'?'打開':'關上'], defrost:['計時器',v=>v?'除霜':'冷卻'] };
+const WANT_BTN={ IN:'IN：', light:'環境光：', mode:'模式：', prog:'程式：', speed:'段速：', door:'門：', defrost:'計時器：' };
+/* compares the bench with what the step needs. Each item: ok, vague (what is wrong), text (what to do), btn / spot (where) */
+function aimItems(a){
+  const B=state.B, app=!!B.def.appliance, out=[], add=(ok,vague,text,x={})=>out.push({ok:!!ok,vague,text,...x});
+  if(a.plugged!==null) add(state.plugged===a.plugged, a.plugged?`現在沒有電，這一步要${app?'插上插頭':'接上電源'}才量得到。`:`現在還通著電，這一步要先${app?'拔掉插頭':'斷電'}。`, a.plugged?(app?'插上插頭':'接上電源'):(app?'拔掉插頭':'斷電'), {btn:'#btnPower'});
+  if(a.shell) add(state.shellOpen,'外殼還裝著，量不到裡面的零件。','拆開外殼',{btn:'外殼：'});
+  if(a.hv||(state.hvCharge&&a.plugged===false&&insideShell(B,a))) add(!state.hvCharge,'高壓電容還有電，碰到會觸電。','按「高壓電容放電」',{btn:'⚡'});
+  for(const k in a.want){
+    const v=a.want[k], c=B.byRef[k];
+    if(c){ const on=!!state.sw[k]; if(on===!!v) continue; const w=c.type==='PB'?['放開','按住']:c.type==='MAGSW'?['跳起','按下']:c.type==='TIMSW'?['停止','開始加熱']:c.type==='LIDSW'?['打開','蓋上']:['OFF','ON'], nm=c.type==='LIDSW'?'上蓋':k;
+      add(false,`${nm} 現在是「${w[+on]}」，這一步要「${w[+!!v]}」。`,`把 ${nm} 切到「${w[+!!v]}」`,{btn:k+'：'}); continue; }
+    const cur=state.ext[k]??(k==='door'?'closed':k==='IN'?'HIGH':0); if(cur===v) continue;
+    const [nm,f]=WANT_NAME[k]; add(false,`${nm}現在是「${f(cur)}」，這一步要「${f(v)}」。`,`把${nm}切到「${f(v)}」`,{btn:WANT_BTN[k]});
+  }
+  if(a.flip) add(state.flipped,'現在看到的是正面，這一步要看背面。','翻到背面',{btn:'翻到背面'});
+  const tool=app?'拔端子':'烙鐵', lifted=[...state.lifted];
+  if(a.lift){ const ok=lifted.some(k=>k.startsWith(a.lift+'.'));
+    if(!ok&&state.tool!=='iron') add(false,`${a.lift} 還和其他零件連在一起，讀數會受影響。`,`把工具切到「${tool}」`,{btn:'#btnTool'});
+    add(ok,`${a.lift} 還沒${app?'拔下':'拆起'}任何一隻腳。`,`用${tool}點 ${a.lift} 的一隻腳`,{part:ok?null:a.lift}); }
+  if(a.tidy) for(const k of lifted) if(!a.lift||!k.startsWith(a.lift+'.')) add(false,`${endLabel(k)} 還${app?'拔著':'拆著'}，電路不完整。`,`用${tool}把 ${endLabel(k)} ${app?'插回去':'焊回去'}`,{part:k.split('.')[0]});
+  if(a.modes){ const cur=MODES.find(m=>m.id===state.mode), to=MODES.find(m=>m.id===a.modes[0]); add(a.modes.includes(state.mode),`檔位不對：電表現在轉在 ${cur.btn}。`,`轉到${/檔$/.test(modeName(to.id))?(to.id==="OHM"?" ":"")+modeName(to.id):' '+modeName(to.id)+' 檔'}`,{btn:`#modes [data-id="${to.id}"]`}); }
+  if(a.red||a.black){
+    if(state.tool==='iron'&&(!a.lift||lifted.some(k=>k.startsWith(a.lift+'.')))) add(false,`工具還是「${tool}」，放不了探棒。`,'把工具切回「探棒」',{btn:'#btnTool'});
+    const at=(p,s)=>!s||(!!p&&(s.byNode?p.node===s.node:s.exact?p.ref===s.ref&&p.pin===s.pin&&(!s.kind||p.kind===s.kind):p.net===s.net));
+    let R=a.red, K=a.black; const crossed=R&&K&&!(at(state.red,R)&&at(state.black,K))&&at(state.red,K)&&at(state.black,R);
+    if(a.any&&R&&K&&!at(state.red,R)&&!at(state.black,K)&&(at(state.red,K)||at(state.black,R))) [R,K]=[K,R];
+    if(crossed&&!a.any) add(false,'兩支探棒放反了。','紅棒和黑棒對調',{swap:true});
+    for(const [w,nm,s] of [['red','紅',R],['black','黑',K]]){
+      if(!s) continue; const p=state[w], ok=at(p,s);
+      const half=p&&s.kind&&p.ref===s.ref&&p.pin===s.pin, side=k=>k==='lead'?(app?'零件端子':'零件腳'):(app?'接線端子':'焊盤');
+      add(ok, crossed&&!a.any?'兩支探棒放反了。':!p?`${nm}棒還沒放。`:half?`${nm}棒點到的是${side(p.kind)}，這一步要點${side(s.kind)}。`:`${nm}棒放在「${p.label.replace(/ · .*/,'')}」，不是這一步要量的地方。`,
+        `${nm}棒放到 ${s.label}${s.kind&&!s.byNode?` 的${side(s.kind)}`:''}${w==='black'&&s.net==='GND'&&!s.byNode&&!s.exact&&!a.any&&!app?'（任何接地點都可以）':''}`, {spot:s,probe:w});
+    }
+  }
+  return out;
+}
+
+const HINT_COST={ how:3, next:5, read:2, cut:3, odd:3, end:8, few:10 };
+const newHint=()=>({ open:false, step:-1, uses:0, spent:0, how:false, odd:false, end:false, few:null, cut:false, read:null, next:null, ana:null, sig:'', busy:false });
+function hintSpend(kind){ const n=Math.min(HINT_COST[kind],state.score-10); state.hint.uses++; state.hint.spent+=Math.max(0,n); penalty(HINT_COST[kind]); }
+const snapNow=()=>({ B:state.B, mode:state.mode, red:state.red, black:state.black, lifted:new Set(state.lifted), sw:{...state.sw}, ext:{...state.ext}, pot:{...state.pot}, relay:{...state.relay}, plugged:state.plugged, meterFuse:state.meterFuse });
+/* readings the learner actually stopped to look at */
+const settledLog=()=>(state.log||[]).filter(e=>(e.end??performance.now())-e.at>=LOG_MIN_MS&&!e.rd.warn);
+const readKey=()=>{ const r=state.read; return !r||!r.both||r.off?'':[r.mode,state.red.node,state.black.node,r.text,state.plugged,[...state.lifted],JSON.stringify(state.sw),JSON.stringify(state.ext)].join('|'); };
+function oddReadings(){
+  const seen=new Map(); for(const e of settledLog()) seen.set([e.rd.mode,e.snap.red.node,e.snap.black.node,e.snap.plugged,[...e.snap.lifted]].join('|'),e);
+  return { n:seen.size, odd:[...seen.values()].map(e=>({e,good:readingUnder(e.snap,[])})).filter(x=>!sameReading(x.e.rd,x.good)) };
+}
+const oddHTML=list=>list.length?`<ul class="hint-list">${list.map(({e,good})=>`<li><b>${modeName(e.rd.mode)}</b>　${cleanLabel(e.snap.red.label)} ↔ ${cleanLabel(e.snap.black.label)}<br>讀到 <b>${rdText(e.rd)}</b>，正常應為 ${rdText(good)}</li>`).join('')}</ul>`:'<p>目前量到的都正常。故障在還沒量過的地方。</p>';
+
+/* practice and challenge: works out which faults still fit, in the background */
+async function hintAnalyse(){
+  const h=state.hint, L=state.level, log=settledLog(), sig=log.length+'|'+(log.length?log[log.length-1].key:'');
+  if(h.busy||h.sig===sig) return; h.busy=true;
+  const live=()=>state.hint===h&&!state.done, rest=slicer(live);
+  try{
+    const run={B:state.B,fault:L.fault,syms:L.syms,log};
+    L.base=L.base||await possibleFaults(run,rest);
+    const nar=await narrow(run,L.base,rest), before=h.ana?h.ana.left:null, left=locsOf(nar.alive).size;
+    if(!live()) return;
+    h.ana={ start:locsOf(L.base.start).size, n:log.length, left, before, alive:nar.alive, ruled:nar.steps.length?nar.steps[nar.steps.length-1].ruled||[]:[] }; h.sig=sig; h.next=null; h.few=null;
+  }catch(e){ if(e.message!=='cancelled') console.error(e); }
+  finally{ h.busy=false; if(state.hint===h) renderHint(); }
+}
+async function hintNext(){
+  const h=state.hint, L=state.level, B=state.B; if(h.busy||!h.ana) return; h.busy=true; h.next={wait:true}; renderHint();
+  const live=()=>state.hint===h&&!state.done;
+  try{
+    const alive=h.ana.alive, pool=alive.filter(f=>f.k!=='cold'||!alive.some(g=>g.k!=='cold'&&faultLoc(g)===faultLoc(f)));
+    const sc=B.def.scen.find(x=>symptomsFor(B.id,[L.fault],x).length), best=await pickNext(measurementMenu(B,sc),pool,measurer(L.base.dyn),slicer(live));
+    h.next=best?{aim:menuAim(B,best,alive)}:{none:true}; if(best&&live()){ renderHint(); showHintSpots(); }
+  }catch(e){ h.next=null; if(e.message!=='cancelled') console.error(e); }
+  finally{ h.busy=false; if(state.hint===h) renderHint(); }
+}
+
+/* ---------- hint card ---------- */
+let hintTargets={red:null,black:null}, hintBtn=null;
+const hintAct=(act,label)=>`<button data-act="${act}">${label}（−${HINT_COST[act]} 分）</button>`;
+const checklist=items=>{ let first=true; return `<ul class="hint-check">${items.map(i=>{ const now=!i.ok&&first; if(now) first=false; return `<li class="${i.ok?'ok':now?'now':''}"><i>${i.ok?'✓':'○'}</i>${i.text}</li>`; }).join('')}</ul>`; };
+function renderHint(){
+  const h=state.hint, box=$('#hintBox'), L=state.level; if(!h||!L) return;
+  $('#btnHint').classList.toggle('on',h.open); $('#btnHintM').classList.toggle('on',h.open);
+  let items=null, html='', acts='';
+  if(!h.open||state.done){ box.hidden=true; }
+  else{
+    if(h.step!==state.taskIdx) Object.assign(h,{step:state.taskIdx,how:false,odd:false,end:false,cut:false});
+    const t=curTask(), rk=readKey();
+    if(!t) html='';
+    else if(L.random){
+      const a=h.ana;
+      if(!a){ html='<p>分析你的量測中…</p>'; }
+      else{
+        html=`<p>${a.n?`光看症狀有 ${a.start} 個可疑的地方。${a.before!==null&&a.before!==a.left?`剛才的量測讓它從 ${a.before} 個減到`:`你量了 ${a.n} 次，剩下`} <b>${a.left}</b> 個。`:`光看症狀有 <b>${a.start}</b> 個可疑的地方。先量一個地方，這裡會告訴你範圍縮小了多少。`}${a.left===1?'已經足夠判斷，可以提交診斷了。':''}${a.ruled.length?`${a.ruled.map(l=>locName(state.B,l)).join('、')} 本身排除了，但接點還沒驗，所以還算可疑。`:''}</p>`;
+        if(h.next&&h.next.wait) html+='<p>正在找最有用的量測…</p>';
+        else if(h.next&&h.next.none) html+='<p>剩下的地方用電表分不出來，可以看看焊點外觀，或先提交最可疑的。</p>';
+        else if(h.next){ items=aimItems(h.next.aim); html+=`<p>下一步量 <b>${h.next.aim.label}</b>。這一步最能縮小範圍。</p>${checklist(items)}${items.every(i=>i.ok)?'<p>停留 1 秒，我會重新計算。</p>':''}`; }
+        else if(a.left>1) acts+=hintAct('next','下一步量哪裡');
+        if(h.few) html+=`<p>故障在這幾個之中：<b>${h.few.join('、')}</b>。</p>`;
+        else if(a.left>1) acts+=hintAct('few',a.left>3?'縮小到 3 個':`列出這 ${a.left} 個`);
+        if(a.n&&a.left===1){ const o=oddReadings().odd; if(!o.length) html+='<p>你量到的讀數都正常。這也有用：量過正常的地方都排除了，剩下還沒量到的那一個。</p>'; else if(h.odd) html+=oddHTML(o); else acts+=hintAct('odd','哪些讀數不正常'); }
+      }
+    }
+    else if(t.quiz){
+      html='<p>回想剛才量到的數字：它比正常大、比正常小，還是 OL（不通）？</p>';
+      const n=$('#taskList').querySelectorAll('.quiz button:not(:disabled)').length;
+      if(h.cut) html+='<p>已經刪掉一個錯的選項。</p>'; else if(n>2) acts+=hintAct('cut','刪掉一個錯的選項');
+    }
+    else if(t.diag){
+      const o=oddReadings();
+      html=`<p>${o.n?`這關你停下來量了 ${o.n} 個地方，其中 <b>${o.odd.length}</b> 個讀數不正常。${o.odd.length?'故障就在那附近。':'故障在還沒量到的地方。'}`:'還沒有停留超過 1 秒的量測。先量幾個地方再判斷。'}</p>`;
+      if(h.odd) html+=oddHTML(o.odd); else if(o.odd.length) acts+=hintAct('odd','哪些讀數不正常');
+      if(h.end) html+=`<p>${state.taskIdx===L.tasks.length-1&&L.hint?L.hint+' ':''}故障位置選「${t.diag.seg?faultWhere(state.B,{k:'trace',seg:t.diag.seg}):t.diag.ref}」，類型選「${t.diag.seg?kindLabel(state.B,{k:'trace'}):typeLabel(t.diag.types[0])}」。</p>`;
+      else acts+=hintAct('end','直接告訴我結論');
+    }
+    else{
+      const a=parseAim(state.B,AIM[L.n][state.taskIdx]); items=aimItems(a); const bad=items.find(i=>!i.ok);
+      if(h.how) html=checklist(items);
+      else{ html=`<p>${bad?bad.vague:'檔位和位置都對了。'}</p>`; if(bad) acts+=hintAct('how','告訴我怎麼做'); }
+      if(a.sweep&&state.read&&state.read.beep&&state.red.net===a.red.net&&state.black.net===a.red.net) html+='<p>這一段會嗶，是通的。把其中一支探棒往下一個焊點移，直到量到不會嗶的那一段。</p>';
+      if(!h.how) items=null;
+    }
+    if(rk&&!(t&&t.quiz)){
+      if(state.read.warn) html+='<p>現在的讀數是帶電量到的，不能相信。</p>';
+      else if(h.read&&h.read.key===rk) html+=`<p>現在的讀數 <b>${rdText(state.read)}</b>：${h.read.same?'正常。':`<b class="bad">不正常</b>，這裡正常應該是 ${rdText(h.read.good)}。`}</p>`;
+      else acts+=hintAct('read','這個讀數正常嗎');
+    }
+    const full=`<div class="hint-h"><b>提示</b><button data-act="close" aria-label="關閉提示">✕</button></div>${html}${acts?`<div class="hint-acts">${acts}</div>`:''}`;
+    if(box.dataset.html!==full){ box.innerHTML=full; box.dataset.html=full; }
+    box.hidden=false;
+  }
+  const bad=items&&items.filter(i=>!i.ok), first=bad&&bad[0];
+  // light up the control for the first thing to fix, and mark both probe spots
+  if(hintBtn) hintBtn.classList.remove('hint-target'); hintBtn=null;
+  if(first&&first.btn) hintBtn=/^[#.]/.test(first.btn)?$(first.btn):[...document.querySelectorAll('#hud .ctl button')].find(b=>b.textContent.startsWith(first.btn))||null;
+  if(first&&first.probe) hintBtn=$(first.probe==='red'?'#selRed':'#selBlack');
+  if(hintBtn) hintBtn.classList.add('hint-target');
+  const spots={red:null,black:null}; if(bad&&state.shellOpen!==false||bad&&!bad.some(i=>i.btn==='外殼：')) for(const i of bad) if(i.spot) spots[i.probe]=i.spot;
+  hintTargets=spots; hintPart=first&&first.part||null; placeHintMarks(); updateSchProbes();
+}
+let hintPart=null;
+function toggleHint(v){
+  const h=state.hint; if(!state.level||state.done) return; h.open=v===undefined?!h.open:v; $('#btnHint').classList.remove('nudge'); $('#btnHintM').classList.remove('nudge'); lastMove=performance.now();
+  placeHintBox(); renderHint(); if(h.open&&state.level.random) hintAnalyse();
+}
+$('#hintBox').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return; const act=b.dataset.act, h=state.hint; if(act==='close'){ toggleHint(false); return; }
+  if(h.busy) { toast('還在分析，等一下。'); return; }
+  hintSpend(act);
+  if(act==='how') h.how=true; else if(act==='odd') h.odd=true; else if(act==='end') h.end=true;
+  else if(act==='read'){ const good=readingUnder(snapNow(),[]); h.read={key:readKey(),good,same:sameReading(state.read,good)}; }
+  else if(act==='cut'){ const t=curTask(), wrong=[...$('#taskList').querySelectorAll('.quiz button')].filter((x,k)=>k!==t.quiz.ans&&!x.disabled); if(wrong.length) wrong[wrong.length-1].disabled=true; h.cut=true; }
+  else if(act==='few'){ const own=faultLoc(state.level.fault), other=[...locsOf(h.ana.alive)].filter(l=>l!==own).sort(()=>Math.random()-0.5).slice(0,h.ana.left>3?2:h.ana.left-1); h.few=[own,...other].sort().map(l=>locName(state.B,l)); }
+  else if(act==='next'){ hintNext(); return; }
+  renderHint(); if(act==='how') showHintSpots();
+});
+$('#btnHint').onclick=$('#btnHintM').onclick=()=>toggleHint();
+// on a phone the card sits right under the current step; on a wide screen above the buttons at the bottom of the lesson panel
+function placeHintBox(){ const b=$('#hintBox'), row=$('#curRow'), foot=$('#sideFoot'); if(innerWidth<=820){ if(row.nextElementSibling!==b) row.after(b); } else if(foot.firstElementChild!==b) foot.prepend(b); }
+
+/* ---------- hint markers on the board ---------- */
+const hintMarks={}; for(const [w,col] of [['red',0xff3b3b],['black',0x111111]]){
+  const g=new THREE.Group(), flat=(r0,r1,c,o)=>{ const m=new THREE.Mesh(new THREE.RingGeometry(r0,r1,40),new THREE.MeshBasicMaterial({color:c,transparent:true,depthTest:false,side:THREE.DoubleSide})); m.rotation.x=-Math.PI/2; m.renderOrder=o; g.add(m); return m; };
+  const halo=flat(0.2,0.33,0xffffff,12), ring=flat(0.22,0.31,col,13);
+  const cone=(r,h,c,o)=>{ const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,20),new THREE.MeshBasicMaterial({color:c,transparent:true,depthTest:false})); m.rotation.x=Math.PI; m.renderOrder=o; g.add(m); return m; };
+  const tipO=cone(0.2,0.5,0xffffff,12), tip=cone(0.15,0.4,col,13);
+  g.visible=false; scene.add(g); hintMarks[w]={g,halo,ring,tip,tipO};
+}
+function spotPoint(s){ // the highest contact of that pin: the screw or the leg, not the pad hidden under the part
+  let best=null; const v=new THREE.Vector3(), kinds=!s.ref?['via']:s.kind?[s.kind]:['pad','tp','lead'];
+  boardGroup.updateMatrixWorld(true);
+  for(const o of pickables){ const u=o.userData; if(!u||!kinds.includes(u.kind)||!o.geometry||(s.ref?u.ref!==s.ref||u.pin!==s.pin:u.via!==s.node)) continue;
+    if(!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    v.copy(o.geometry.boundingSphere.center); o.updateWorldMatrix(true,false); o.localToWorld(v); if(!best||v.y>best.y) best=v.clone(); }
+  return best;
+}
+function placeHintMarks(){
+  const pos={}; for(const w of ['red','black']) pos[w]=hintTargets[w]?spotPoint(hintTargets[w]):null;
+  if(pos.red&&pos.black&&pos.red.distanceTo(pos.black)<0.3){ pos.red.x-=0.16; pos.black.x+=0.16; }
+  for(const w of ['red','black']){ const m=hintMarks[w]; m.g.visible=!!pos[w]; if(pos[w]) m.g.position.copy(pos[w]); }
+  if(hintPart) set3DHighlight(hintPart,null); else if(hintPartShown) set3DHighlight(null,null);
+  hintPartShown=!!hintPart;
+}
+let hintPartShown=false;
+function stepHintMarks(){
+  const k=(Math.sin(performance.now()/220)+1)/2;
+  for(const w of ['red','black']){ const m=hintMarks[w]; if(!m.g.visible) continue;
+    // about the same size on screen at any zoom, so the marks stay readable on a phone
+    m.g.scale.setScalar(Math.min(2.2,Math.max(0.45,camera.position.distanceTo(m.g.position)*2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,canvas.clientHeight)*14/0.31)));
+    m.tip.position.y=m.tipO.position.y=0.5+k*0.18; const s=1+k*0.25; m.ring.scale.setScalar(s); m.halo.scale.setScalar(s); }
+}
+// bring the marked spots into view if they are off screen or behind a panel
+function showHintSpots(){
+  const pts=['red','black'].filter(w=>hintMarks[w].g.visible).map(w=>hintMarks[w].g.position); if(!pts.length) return;
+  const r=canvas.getBoundingClientRect(), f=innerWidth>820?freeRect():{x0:0,y0:0,x1:r.width,y1:r.height};
+  const at=pts.map(p=>{ const v=p.clone().project(camera); return [(v.x+1)/2*r.width,(1-v.y)/2*r.height]; });
+  const hid=at.some(([x,y])=>x<f.x0+20||x>f.x1-20||y<f.y0+60||y>f.y1-20), gap=at.length>1?Math.hypot(at[0][0]-at[1][0],at[0][1]-at[1][1]):99;
+  if(!hid&&gap>=36&&(r.width>=600||camera.position.distanceTo(controls.target)<14)) return;
+  const c=pts.reduce((a,p)=>a.add(p),new THREE.Vector3()).multiplyScalar(1/pts.length), now=camera.position.distanceTo(c);
+  flyTo(c,gap<36?Math.max(5,now*gap/48):Math.max(9,pts.length>1?pts[0].distanceTo(pts[1])*(r.width<600?3:1.6):9));
+}
+
+/* ---------- gentle nudge after a while without progress ---------- */
+let lastMove=performance.now(), nudged=null;
+setInterval(()=>{
+  const h=state.hint; if(!h||!state.level||state.done) return;
+  if(h.open){ if(state.level.random) hintAnalyse(); return; }
+  if(document.hidden||!$('#modal').hidden){ lastMove=performance.now(); return; }
+  if(performance.now()-lastMove>(state.level.random?120000:60000)&&nudged!==h){ nudged=h; $('#btnHint').classList.add('nudge'); $('#btnHintM').classList.add('nudge'); toast('卡住了嗎？「提示」可以免費看看哪裡沒做對。'); }
+},600);
 
 /* ---------- repair handbook ---------- */
 const HANDBOOK=[
@@ -4055,6 +4351,8 @@ function updateSchProbes(){
       const dx=w==='red'?-7:7, cx=pos[0]+dx, cy=pos[1]-7;
       h+=`<g class="prm" data-probe="${w}"><title>${lab}棒：${p.label}（點一下在板子上定位）</title><circle class="pr" cx="${cx}" cy="${cy}" r="7" style="fill:${col}"/><text x="${cx}" y="${cy+3.5}" text-anchor="middle" style="fill:#fff;font-size:9px;font-weight:700">${lab}</text><circle class="prh" cx="${cx}" cy="${cy}" r="12"/></g>`;
     }
+    for(const w of ['red','black']){ const t=hintTargets[w]; if(!t) continue; // where the hint wants this probe
+      const at=t.ref&&schPinPos[`${t.ref}.${t.pin}`]?schPinPos[`${t.ref}.${t.pin}`]:t.net&&schNetPins[t.net]?schPinPos[schNetPins[t.net][0]]:null; if(at) h+=`<circle class="hintp ${w}" cx="${at.P[0]}" cy="${at.P[1]}" r="13"/>`; }
     g.innerHTML=h;
   }
 }
@@ -4210,13 +4508,13 @@ function holdHud(){ const e=$('#hud'); if(innerWidth<=820){ e.style.minHeight=''
   if(e.offsetWidth!==hudW||hudL!==state.level){ hudW=e.offsetWidth; hudL=state.level; e.style.minHeight=''; }
   const h=parseFloat(getComputedStyle(e).height); if(h>(parseFloat(e.style.minHeight)||0)+0.5) e.style.minHeight=h+'px'; }
 new ResizeObserver(()=>{ holdHud(); layout(); }).observe($('#hud'));
-addEventListener('resize',layout);
+addEventListener('resize',()=>{ layout(); placeHintBox(); });
 let hoverTick=0;
 renderer.setAnimationLoop(()=>{
   controls.update();
   if(dialKnob){ const d=dialTarget-dialKnob.rotation.y; dialKnob.rotation.y+=d*0.25; }
   if((hoverTick++&1)===0) doHover();
-  const dt=Math.min(flowClock.getDelta(),0.1); updateFlow(dt); stepCamAnim(dt); stepProbeFlash(dt);
+  const dt=Math.min(flowClock.getDelta(),0.1); updateFlow(dt); stepCamAnim(dt); stepProbeFlash(dt); stepHintMarks();
   if(hlArrow.visible) hlArrow.position.y=hlArrowY+Math.sin(performance.now()/180)*0.12;
   for(const k in compParts){ const p=compParts[k]; if(p.spinObj&&p.spinRate) p.spinObj.rotation.y+=p.spinRate*dt; }
   stepShell(dt);
@@ -4234,7 +4532,7 @@ loadModels().then(ok=>{ // swap in the Blender models once they arrive; until th
   for(const w of ['red','black']){ scene.remove(probes[w].g); probes[w].g=makeProbe(probes[w].col); placeProbeMesh(w); }
   buildBoard(); placeProbeMesh('red'); placeProbeMesh('black'); update('models');
 });
-window.__pcb={state,solve,buildElems,simulate,makeRuntimeBoard,symptomsFor,startLevel,startChallenge,startRandom,reviewRun,reviewHTML,allCandidates,measurementMenu,CHALLENGE,update,camera,controls,setFlip,showSchematic,solveState,MODELS};
+window.__pcb={state,AIM,parseAim,aimItems,spotPoint,settledLog,toggleHint,solve,buildElems,simulate,makeRuntimeBoard,symptomsFor,startLevel,startChallenge,startRandom,reviewRun,reviewHTML,allCandidates,measurementMenu,CHALLENGE,update,camera,controls,setFlip,showSchematic,solveState,MODELS};
 </script>
 </body>
 </html>
